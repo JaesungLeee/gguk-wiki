@@ -45,6 +45,13 @@ GRADES = ("patch", "minor", "major")  # 작은 것부터
 OUTSIDE = "*"
 GOAL_RE = re.compile(rf"^\s*[-*]\s+\*\*\[({wikilib.ITEM_ID})\]", re.MULTILINE)
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+# 본문은 현재 기준만 쓴다. 바뀐 내용은 개정 기록(proposal/revisions.md)이 맡는다
+STRIKE_RE = re.compile(r"~~(?=\S).+?~~|<(?:del|s|strike)\b[^>]*>", re.IGNORECASE)
+# 개정 기록의 버전 절 제목(`## 1.1.0 (2026-12-10)`)과 항목 줄(`- **[SCR-003] 초대** (수정, minor)`)
+REVISION_HEADING_RE = re.compile(r"^##\s+(.*)$")
+REVISION_TITLE_RE = re.compile(r"^(\S+)\s+\((\S+)\)$")
+REVISION_ENTRY_RE = re.compile(rf"^-\s+\*\*(?:\[({wikilib.ITEM_ID})\]\s+\S.*?|항목 밖)\*\*\s+\((\S+),\s*(\S+)\)$")
+ACTIONS = ("추가", "수정", "삭제")
 
 
 def parse_version(value) -> tuple[int, int, int] | None:
@@ -64,6 +71,62 @@ def bump_version(version: tuple[int, int, int], grade: str) -> tuple[int, int, i
 
 def version_str(version: tuple[int, int, int]) -> str:
     return ".".join(map(str, version))
+
+
+def outside_fences(text: str) -> str:
+    """코드 블록(``` 또는 ~~~)을 뺀 줄만 남긴다. 펜스 줄의 `~~~`를 취소선으로 보지 않기 위해서다."""
+    kept, fence = [], None
+    for line in text.split("\n"):
+        if fence:
+            if line.strip().startswith(fence):
+                fence = None
+            continue
+        m = wikilib.FENCE_RE.match(line)
+        if m:
+            fence = m.group(1)
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
+def split_revision_sections(text: str) -> list[tuple[str, str]]:
+    """개정 기록을 버전 절(제목, 절 본문) 목록으로 나눈다. 주석과 첫 절 앞의 머리말은 뺀다."""
+    sections: list[tuple[str, list[str]]] = []
+    for line in COMMENT_RE.sub("", text).split("\n"):
+        h = REVISION_HEADING_RE.match(line)
+        if h:
+            sections.append((h.group(1).strip(), []))
+        elif sections:
+            sections[-1][1].append(line)
+    return [(title, wikilib.normalize_text("\n".join(lines))) for title, lines in sections]
+
+
+def revision_entries(body: str) -> tuple[dict[str, dict], list[str], list[str]]:
+    """버전 절의 항목 줄을 읽는다. (항목 ID 또는 `*` → {action, grade, described}, 형식이 틀린 줄, 두 번 나온 ID)."""
+    entries: dict[str, dict] = {}
+    stray: list[str] = []
+    duplicates: list[str] = []
+    current: dict | None = None
+    for line in body.split("\n"):
+        if line.startswith("-"):
+            m = REVISION_ENTRY_RE.match(line.rstrip())
+            if not m:
+                stray.append(line)
+                current = None
+                continue
+            key = m.group(1) or OUTSIDE
+            current = {"action": m.group(2), "grade": m.group(3), "described": False}
+            if key in entries:
+                duplicates.append(key)
+            else:
+                entries[key] = current
+        elif current and line[:1].isspace() and line.strip():
+            # 항목 줄 아래의 들여 쓴 설명. 하위 불릿이 하나 이상 있어야 한다
+            if line.strip().startswith("-"):
+                current["described"] = True
+        elif line.strip():
+            stray.append(line)
+    return entries, stray, duplicates
 
 
 def supersedes_list(value) -> list:
@@ -390,14 +453,15 @@ class Checker:
             return None
 
     def check_proposal(self) -> None:
-        """기획서와 대응표. 첫 기획서를 만들기 전에는 둘 다 없다."""
+        """기획서, 대응표, 개정 기록. 첫 기획서를 만들기 전에는 셋 다 없다."""
         rel, sources_rel = wikilib.PROPOSAL_FILE, wikilib.PROPOSAL_SOURCES
-        has_doc, has_sources = rel in self.files, sources_rel in self.files
-        if not has_doc and not has_sources:
+        revisions_rel = wikilib.PROPOSAL_REVISIONS
+        missing = [r for r in (rel, sources_rel, revisions_rel) if r not in self.files]
+        if len(missing) == 3:
             return
-        if not has_doc or not has_sources:
-            missing = rel if not has_doc else sources_rel
-            self.error(missing, "기획서와 대응표는 함께 있어야 한다")
+        if missing:
+            for path in missing:
+                self.error(path, "기획서, 대응표, 개정 기록은 함께 있어야 한다")
             return
         loaded = self.load_proposal(rel, (self.root / rel).read_text(encoding="utf-8"))
         if loaded is None:
@@ -417,7 +481,10 @@ class Checker:
             self.error(rel, f"3장 기능 명세의 `{item_id}`가 2장 목표에 없다")
         if "`" in COMMENT_RE.sub("", body):
             self.error(rel, "본문에 코드 표기(백틱)가 있다. 기획서는 개발 용어를 쓰지 않는다")
+        if STRIKE_RE.search(outside_fences(COMMENT_RE.sub("", body))):
+            self.error(rel, "본문에 취소선이 있다. 본문은 현재 기준만 쓰고, 바뀐 내용은 개정 기록에 쓴다")
         self.check_proposal_sources(sources_rel, version, set(split.items))
+        self.check_proposal_revisions(revisions_rel, meta.get("revisions"))
 
     def check_proposal_meta(self, rel: str, meta: dict) -> tuple[int, int, int] | None:
         version = parse_version(meta.get("version"))
@@ -473,6 +540,54 @@ class Checker:
         if version and last != meta.get("version"):
             self.error(rel, f"`version` {meta.get('version')}이 개정 기록의 마지막 버전 {last}와 다르다")
         return version
+
+    def check_proposal_revisions(self, rel: str, revisions) -> None:
+        """개정 기록 파일이 frontmatter의 개정 기록과 같은지 본다. 최신 버전이 위에 있다.
+
+        frontmatter는 sdd-android가 읽는 등급이고, 이 파일은 사람이 읽는 변경 설명이다.
+        """
+        if not isinstance(revisions, list) or not all(isinstance(r, dict) for r in revisions):
+            return  # frontmatter 오류는 check_proposal_meta가 낸다
+        sections = split_revision_sections((self.root / rel).read_text(encoding="utf-8"))
+        titles = []
+        for title, _ in sections:
+            m = REVISION_TITLE_RE.match(title)
+            if not m or parse_version(m.group(1)) is None or wikilib.date_str(m.group(2)) is None:
+                self.error(rel, f"버전 절 제목 `{title}`은 `1.1.0 (YYYY-MM-DD)` 형식이어야 한다")
+                return
+            titles.append((m.group(1), m.group(2)))
+        expected = [(str(r.get("version")), wikilib.date_str(r.get("date"))) for r in reversed(revisions)]
+        if titles != expected:
+            show = lambda pairs: ", ".join(f"{v} ({d})" for v, d in pairs) or "없음"
+            self.error(rel, f"버전 절이 기획서의 개정 기록과 다르다. 최신 버전부터 {show(expected)}여야 하는데 {show(titles)}다")
+            return
+        for (title, body), revision in zip(sections, reversed(revisions)):
+            where = f"{rel} {title.split()[0]}"
+            entries, stray, duplicates = revision_entries(body)
+            items = revision.get("items")
+            if not isinstance(items, dict):
+                if entries:
+                    self.error(where, "첫 개정에는 항목 줄을 두지 않는다. 등급을 매긴 개정이 아니다")
+                continue
+            for line in stray:
+                self.error(where, f"`{line.strip()}`은 항목 줄 형식이 아니다. "
+                                  "`- **[ID] 이름** (추가|수정|삭제, 등급)`이나 `- **항목 밖** (수정, 등급)` 아래에 설명을 들여 쓴다")
+            for key in sorted(set(duplicates)):
+                self.error(where, f"`{key}`가 두 번 있다")
+            for key in sorted(set(items) - set(entries)):
+                self.error(where, f"`{key}`의 변경 설명이 없다")
+            for key in sorted(set(entries) - set(items)):
+                self.error(where, f"`{key}`는 기획서 개정 기록에 없는 항목이다")
+            for key in sorted(set(entries) & set(items)):
+                entry = entries[key]
+                if entry["grade"] != items[key]:
+                    self.error(where, f"`{key}`의 등급 `{entry['grade']}`가 기획서 개정 기록의 `{items[key]}`와 다르다")
+                if entry["action"] not in ACTIONS:
+                    self.error(where, f"`{key}`의 `{entry['action']}`은 {' | '.join(ACTIONS)} 중 하나여야 한다")
+                elif key == OUTSIDE and entry["action"] != "수정":
+                    self.error(where, f"`{OUTSIDE}`(항목 밖)은 `수정`만 쓴다")
+                if not entry["described"]:
+                    self.error(where, f"`{key}`에 무엇이 바뀌었는지 들여 쓴 설명이 없다")
 
     def check_proposal_sources(self, rel: str, version, item_ids: set[str]) -> None:
         try:
@@ -558,6 +673,10 @@ class Checker:
                 self.error(rel, "기획서를 지웠다")
             if rel == wikilib.PROPOSAL_FILE and status in ("M", "T"):
                 self.check_proposal_revision(base, rel)
+            if rel == wikilib.PROPOSAL_REVISIONS and status == "D":
+                self.error(rel, "개정 기록을 지웠다")
+            if rel == wikilib.PROPOSAL_REVISIONS and status in ("M", "T"):
+                self.check_revision_log_frozen(base, rel)
 
     def check_proposal_revision(self, base: str, rel: str) -> None:
         """본문이 바뀌면 개정 기록이 하나 늘고, 바뀐 항목마다 등급이 있어야 한다. 손으로 고친 기획서를 막는다.
@@ -610,6 +729,34 @@ class Checker:
         for item_id in sorted(removed):
             if item_id in items and items[item_id] != "major":
                 self.error(rel, f"지운 항목 `{item_id}`는 `major`다")
+        self.check_revision_actions(str(added_revisions[0].get("version")), added, removed, changed)
+
+    def check_revision_actions(self, version: str, added: set[str], removed: set[str], changed: set[str]) -> None:
+        """개정 기록 맨 위 절의 추가·수정·삭제가 실제 본문 변경과 같은지 본다. 절이나 항목 줄이 없는 것은 check_docs가 낸다."""
+        rel = wikilib.PROPOSAL_REVISIONS
+        if rel not in self.files:
+            return
+        sections = split_revision_sections((self.root / rel).read_text(encoding="utf-8"))
+        if not sections or sections[0][0].split()[0] != version:
+            return
+        title, body = sections[0]
+        entries, _, _ = revision_entries(body)
+        actual = {**{i: "추가" for i in added}, **{i: "삭제" for i in removed}, **{i: "수정" for i in changed}}
+        for key in sorted(set(entries) & set(actual)):
+            if entries[key]["action"] != actual[key]:
+                self.error(f"{rel} {title.split()[0]}", f"`{key}`의 하는 일은 `{actual[key]}`이다(적은 값: `{entries[key]['action']}`)")
+
+    def check_revision_log_frozen(self, base: str, rel: str) -> None:
+        """기존 버전 절은 고치지 않는다. 새 버전 절은 맨 위에만 더한다."""
+        old = subprocess.run(
+            ["git", "-C", str(self.root), "show", f"{base}:{rel}"], capture_output=True,
+        )
+        if old.returncode != 0:
+            return
+        old_sections = split_revision_sections(old.stdout.decode("utf-8"))
+        new_sections = split_revision_sections((self.root / rel).read_text(encoding="utf-8"))
+        if len(new_sections) < len(old_sections) or new_sections[len(new_sections) - len(old_sections):] != old_sections:
+            self.error(rel, "기존 버전 절을 고쳤다. 개정 기록은 새 버전 절만 맨 위에 더한다")
 
     def check_note(self, rel: str, path: Path) -> None:
         """새로 추가한 채팅 원본에 말한 사람이 있는지 본다. 기존 원본은 고칠 수 없으므로 검사하지 않는다."""
