@@ -11,6 +11,6 @@ allowed-tools:
 - 맨 위가 `[GGUK 위키 규칙을 읽지 못함]`이면 규칙 없이 진행하지 않는다. 다른 작업을 하지 말고 그 안내를 사용자에게 그대로 전한 뒤 멈춘다.
 - 입력이 비어 있으면 위키 전체에서 반영할 변화를 찾는다.
 
-!`"${CLAUDE_PLUGIN_ROOT}/scripts/wiki-show.sh" AGENTS.md procedures/proposal.md domains.yml templates/proposal.md templates/proposal-sources.yml`
+!`"${CLAUDE_PLUGIN_ROOT}/scripts/wiki-show.sh" AGENTS.md procedures/proposal.md domains.yml templates/proposal.md templates/proposal-sources.yml templates/proposal-revisions.md`
 
 입력: $ARGUMENTS

@@ -53,7 +53,7 @@ claude plugin install gguk-wiki --marketplace JaesungLeee/gguk-wiki --scope user
 
 - 명령 없이 GGUK의 정책이나 다른 플랫폼 구현을 물어도 Claude가 필요하면 ask를 부른다.
 - ingest가 받는 입력(회의록 파일, 노션 URL, STT 요약, 채팅 등)은 [ingest 규칙](procedures/ingest.md#입력)에 있다.
-- 기획서는 [`proposal/project-proposal.md`](proposal/)다. 직접 고치지 않는다. 바꿀 내용은 ingest로 위키에 넣고 merge한 뒤 proposal로 갱신한다([기획서 규칙](procedures/proposal.md)).
+- 기획서는 [`proposal/project-proposal.md`](proposal/)다. 직접 고치지 않는다. 바꿀 내용은 ingest로 위키에 넣고 merge한 뒤 proposal로 갱신한다([기획서 규칙](procedures/proposal.md)). 버전마다 바뀐 내용은 [`proposal/revisions.md`](proposal/)에 남는다.
 - 스킬은 호출할 때마다 위키 default 브랜치에서 규칙을 읽는다. 규칙이 바뀌어도 플러그인을 업데이트할 필요가 없다.
 - 노션 회의록을 MCP로 넣으려면 노션 MCP를 `notion`이라는 이름으로 추가하고 `/mcp`에서 인증한다. 노션 워크스페이스 멤버만 연결할 수 있다.
   ```bash
@@ -90,7 +90,7 @@ claude plugin update gguk-wiki@gguk
 | --- | --- |
 | [`raw/`](raw/) | 원본 자료(회의록, 이관 기준선 기획서, 채팅). 넣은 뒤 고치지 않는다 |
 | [`wiki/`](wiki/) | 결정, 액션 아이템, 미결 사항, 용어집. 도메인 페이지와 목차는 CI가 만든다 |
-| [`proposal/`](proposal/) | 위키에서 뽑은 공용 기획서와 근거 대응표. proposal 스킬로만 고친다 |
+| [`proposal/`](proposal/) | 위키에서 뽑은 공용 기획서, 근거 대응표, 개정 기록. proposal 스킬로만 고친다 |
 | [`AGENTS.md`](AGENTS.md) | LLM이 따르는 공통 규칙 |
 | [`procedures/`](procedures/) | 스킬별 규칙: [ingest](procedures/ingest.md), [ask](procedures/ask.md), [proposal](procedures/proposal.md) |
 | [`templates/`](templates/) | 문서 형식. [회의록 템플릿](templates/meeting.md)은 노션 템플릿으로 복사해 쓴다 |

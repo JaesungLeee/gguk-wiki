@@ -25,7 +25,8 @@ wiki/
 └── action-items.md     # 자동 생성. 열린 액션 아이템 기한순 목록
 proposal/               # 위키에서 뽑은 공용 기획서. proposal 규칙으로만 고친다
 ├── project-proposal.md # 기획서
-└── sources.yml         # 기획서 항목과 근거 결정의 대응표
+├── sources.yml         # 기획서 항목과 근거 결정의 대응표
+└── revisions.md        # 버전별로 무엇이 바뀌었는지 적은 개정 기록
 procedures/             # 스킬별 규칙 (ingest, ask, proposal)
 templates/              # 문서 형식
 domains.yml             # 도메인 목록

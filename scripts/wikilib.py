@@ -19,9 +19,10 @@ OPEN_QUESTIONS_DIR = "wiki/open-questions"
 DOMAIN_PAGES_DIR = "wiki/domains"
 BASELINE_DIR = "raw/baseline"
 
-# 기획서와 대응표. procedures/proposal.md를 따른다.
+# 기획서, 대응표, 개정 기록. procedures/proposal.md를 따른다.
 PROPOSAL_FILE = "proposal/project-proposal.md"
 PROPOSAL_SOURCES = "proposal/sources.yml"
+PROPOSAL_REVISIONS = "proposal/revisions.md"
 
 # 스크립트가 만드는 파일. PR에서 추가하거나 고치면 안 된다.
 GENERATED_FILES = ("wiki/index.md", "wiki/log.md", "wiki/action-items.md")

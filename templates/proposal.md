@@ -3,7 +3,7 @@ version: 1.0.0                # MAJOR.MINOR.PATCH. procedures/proposal.md의 개
 status: created               # created만 쓴다. sdd-android의 PRD 형식과 같게 둔다
 created: 2026-12-01           # YYYY-MM-DD. 첫 기획서를 만든 날
 updated: 2026-12-01           # YYYY-MM-DD. 마지막으로 개정한 날
-revisions:                    # 개정 기록. 끝에만 더하고 기존 기록은 고치지 않는다
+revisions:                    # 개정 기록(등급). 끝에만 더하고 기존 기록은 고치지 않는다. 변경 설명은 proposal/revisions.md
   - version: 1.0.0
     date: 2026-12-01
   # - version: 1.1.0
@@ -111,6 +111,7 @@ revisions:                    # 개정 기록. 끝에만 더하고 기존 기록
       - 다른 항목은 ID로 가리킨다.
       - 구현 방법(기술 스택, 모듈 구조, API의 형식)과 개발 용어(심볼명, 경로)는 쓰지 않는다.
       - 확정되지 않은 정책은 지어내지 말고 `TBD:`로 남긴다. 위키의 미결 항목에서 온다.
+      - 지금 기준만 쓴다. 취소선, 변경 표시(신규, 변경 등), 이전 값을 남기지 않는다. 바뀐 내용은 proposal/revisions.md에 쓴다.
 -->
 
 ## [도메인 이름]

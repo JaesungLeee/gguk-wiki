@@ -583,6 +583,23 @@ def proposal_body(items: dict[str, str], overview: str = "방에 장소를 모�
 FIRST = {"version": "1.0.0", "date": "2026-12-01"}
 
 
+def revisions_md(revisions: list[dict], actions: dict[str, str] | None = None) -> str:
+    """frontmatter 개정 기록에 맞는 개정 기록 파일. actions: 항목 ID → 추가 | 수정 | 삭제(기본 수정)."""
+    actions = actions or {}
+    sections = []
+    for revision in reversed(revisions):
+        lines = [f"## {revision['version']} ({revision['date']})", ""]
+        items = revision.get("items")
+        if not isinstance(items, dict):
+            lines.append("- 첫 기획서.")
+        for key, grade in (items or {}).items():
+            label = "항목 밖" if key == "*" else f"[{key}] 항목 {key}"
+            lines += [f"- **{label}** ({actions.get(key, '수정')}, {grade})", "    - 바뀐 내용을 적는다.",
+                      f"    - 근거: [결정](../{DECIDED})"]
+        sections.append("\n".join(lines))
+    return "# 기획서 개정 기록\n\n" + "\n\n".join(sections) + "\n"
+
+
 class ProposalTest(RepoTestCase):
     def setUp(self):
         super().setUp()
@@ -591,11 +608,15 @@ class ProposalTest(RepoTestCase):
             {"question": "라벨인가 툴팁인가", "domains": ["room"], "kind": "product", "status": "open"},
         ]})
 
-    def write_proposal(self, meta: dict, body: str, sources: dict | None = None) -> None:
+    def write_proposal(self, meta: dict, body: str, sources: dict | None = None,
+                       revisions: str | None = None, actions: dict[str, str] | None = None) -> None:
         self.repo.doc(wikilib.PROPOSAL_FILE, meta, body)
         if sources is None:
             sources = {"version": meta["version"], "items": {"*": [SOURCE], "SCR-001": [DECIDED, OPEN]}}
         self.repo.write(wikilib.PROPOSAL_SOURCES, yaml.safe_dump(sources, allow_unicode=True, sort_keys=False))
+        if revisions is None:
+            revisions = revisions_md(meta["revisions"], actions)
+        self.repo.write(wikilib.PROPOSAL_REVISIONS, revisions)
 
     def checker(self) -> check.Checker:
         checker = check.Checker(self.repo.root)
@@ -605,7 +626,8 @@ class ProposalTest(RepoTestCase):
     def test_template_meta_passes(self):
         text = (REPO / "templates" / "proposal.md").read_text(encoding="utf-8")
         meta, _ = wikilib.split_frontmatter(text)
-        self.write_proposal(meta, proposal_body({"SCR-001": "방을 만든다"}))
+        revisions = (REPO / "templates" / "proposal-revisions.md").read_text(encoding="utf-8")
+        self.write_proposal(meta, proposal_body({"SCR-001": "방을 만든다"}), revisions=revisions)
         self.assertEqual(self.repo.errors(), [])
         sources = yaml.safe_load((REPO / "templates" / "proposal-sources.yml").read_text(encoding="utf-8"))
         self.assertEqual(set(sources), {"version", "items"})
@@ -623,7 +645,9 @@ class ProposalTest(RepoTestCase):
 
     def test_missing_pair(self):
         self.repo.doc(wikilib.PROPOSAL_FILE, proposal_meta([FIRST]), proposal_body({"SCR-001": "방"}))
-        self.assertHasError(self.repo.errors(), "proposal/sources.yml: 기획서와 대응표는 함께 있어야 한다")
+        errors = self.repo.errors()
+        self.assertHasError(errors, "proposal/sources.yml: 기획서, 대응표, 개정 기록은 함께 있어야 한다")
+        self.assertHasError(errors, "proposal/revisions.md: 기획서, 대응표, 개정 기록은 함께 있어야 한다")
 
     def test_meta_errors(self):
         meta = proposal_meta([
@@ -665,6 +689,39 @@ class ProposalTest(RepoTestCase):
         self.assertHasError(errors, "2장 목표의 `SYS-001`가 3장 기능 명세에 없다")
         self.assertHasError(errors, "3장 기능 명세의 `SCR-002`가 2장 목표에 없다")
         self.assertHasError(errors, "본문에 코드 표기(백틱)가 있다")
+
+    def test_strikethrough_rejected(self):
+        """본문은 현재 기준만 쓴다. 주석과 코드 블록 안, 물결표 하나는 취소선이 아니다."""
+        for marked in ("만료는 ~~7일~~ 14일", "만료는 <del>7일</del> 14일", "만료는 <S>7일</S> 14일"):
+            self.write_proposal(proposal_meta([FIRST]), proposal_body({"SCR-001": marked}))
+            self.assertHasError(self.repo.errors(), "본문에 취소선이 있다")
+        body = proposal_body({"SCR-001": "3~5개\n\n<!-- ~~예전 값~~ -->\n\n~~~\n~~코드~~\n~~~\n\n<strong>굵게</strong> <section>"})
+        self.write_proposal(proposal_meta([FIRST]), body)
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_revision_log_must_match_meta(self):
+        meta = proposal_meta([FIRST, {"version": "1.1.0", "date": "2026-12-02", "items": {"SCR-001": "minor", "*": "patch"}}])
+        body = proposal_body({"SCR-001": "방"})
+        self.write_proposal(meta, body, revisions=revisions_md([FIRST]))
+        self.assertHasError(self.repo.errors(), "proposal/revisions.md: 버전 절이 기획서의 개정 기록과 다르다. "
+                                                "최신 버전부터 1.1.0 (2026-12-02), 1.0.0 (2026-12-01)여야 하는데 1.0.0 (2026-12-01)다")
+        self.write_proposal(meta, body, revisions="## 1.1.0 2026-12-02\n")
+        self.assertHasError(self.repo.errors(), "버전 절 제목 `1.1.0 2026-12-02`은 `1.1.0 (YYYY-MM-DD)` 형식이어야 한다")
+        text = revisions_md(meta["revisions"]).replace("(수정, minor)", "(바꿈, major)").replace(
+            "- **항목 밖** (수정, patch)\n    - 바뀐 내용을 적는다.\n", "- **항목 밖** (추가, patch)\n")
+        text = text.replace("## 1.0.0 (2026-12-01)\n\n- 첫 기획서.", "## 1.0.0 (2026-12-01)\n\n- **[SCR-001] 방** (추가, minor)")
+        text = text.replace("## 1.0.0", "- **[SCR-009] 없음** (수정, patch)\n    - 설명\n- 그냥 줄\n\n## 1.0.0")
+        self.write_proposal(meta, body, revisions=text)
+        errors = self.repo.errors()
+        self.assertHasError(errors, "1.1.0: `SCR-001`의 등급 `major`가 기획서 개정 기록의 `minor`와 다르다")
+        self.assertHasError(errors, "1.1.0: `SCR-001`의 `바꿈`은 추가 | 수정 | 삭제 중 하나여야 한다")
+        self.assertHasError(errors, "1.1.0: `*`(항목 밖)은 `수정`만 쓴다")
+        self.assertHasError(errors, "1.1.0: `SCR-009`는 기획서 개정 기록에 없는 항목이다")
+        self.assertHasError(errors, "1.1.0: `- 그냥 줄`은 항목 줄 형식이 아니다")
+        self.assertHasError(errors, "1.0.0: 첫 개정에는 항목 줄을 두지 않는다")
+        self.write_proposal(meta, body, revisions=revisions_md([FIRST]).replace(
+            "# 기획서 개정 기록\n\n", "# 기획서 개정 기록\n\n## 1.1.0 (2026-12-02)\n\n- **항목 밖** (수정, patch)\n    - 설명\n\n"))
+        self.assertHasError(self.repo.errors(), "1.1.0: `SCR-001`의 변경 설명이 없다")
 
     def test_nested_item_heading_rejected(self):
         """항목 안의 항목 제목은 sdd-android가 바깥 항목의 일부로 본다. 템플릿 규칙의 바깥 항목을 함께 보여 준다."""
@@ -728,7 +785,8 @@ class ProposalTest(RepoTestCase):
         self.assertHasError(checker.warnings, f"기획서에 반영하지 않은 결정 `{new}`")
         self.assertHasError(checker.warnings, "기획서에 반영하지 않은 미결 `wiki/open-questions/meetings/2026-11-20-회의.md`")
 
-    def revise(self, items: dict[str, str], revision: dict | None, overview: str = "방에 장소를 모은다.") -> list[str]:
+    def revise(self, items: dict[str, str], revision: dict | None, overview: str = "방에 장소를 모은다.",
+               actions: dict[str, str] | None = None) -> list[str]:
         """1.0.0을 main에 두고, PR에서 본문과 개정 기록을 바꾼다."""
         base = {"SCR-001": "방을 만든다", "SCR-002": "방을 보관한다"}
         self.write_proposal(proposal_meta([FIRST]), proposal_body(base),
@@ -737,7 +795,7 @@ class ProposalTest(RepoTestCase):
         revisions = [FIRST] + ([revision] if revision else [])
         sources = {"*": [SOURCE], **{i: [DECIDED] for i in items}}
         self.write_proposal(proposal_meta(revisions), proposal_body(items, overview),
-                            {"version": revisions[-1]["version"], "items": sources})
+                            {"version": revisions[-1]["version"], "items": sources}, actions=actions)
         self.repo.commit_pr()
         return self.repo.errors(base="main")
 
@@ -745,6 +803,33 @@ class ProposalTest(RepoTestCase):
         errors = self.revise(
             {"SCR-001": "방을 만든다", "SCR-002": "방을 보관하고 되살린다", "SCR-003": "방을 공유한다"},
             {"version": "1.1.0", "date": "2026-12-02", "items": {"SCR-002": "minor", "SCR-003": "minor", "*": "patch"}},
+            actions={"SCR-003": "추가"},
+        )
+        self.assertEqual(errors, [])
+
+    def test_revision_actions_match_changes(self):
+        errors = self.revise(
+            {"SCR-001": "방을 바꿔 만든다", "SCR-003": "새 항목"},
+            {"version": "2.0.0", "date": "2026-12-02",
+             "items": {"SCR-001": "minor", "SCR-002": "major", "SCR-003": "minor", "*": "patch"}},
+            actions={"SCR-001": "추가", "SCR-002": "수정", "SCR-003": "수정"},
+        )
+        self.assertHasError(errors, "proposal/revisions.md 2.0.0: `SCR-001`의 하는 일은 `수정`이다(적은 값: `추가`)")
+        self.assertHasError(errors, "`SCR-002`의 하는 일은 `삭제`이다(적은 값: `수정`)")
+        self.assertHasError(errors, "`SCR-003`의 하는 일은 `추가`이다(적은 값: `수정`)")
+
+    def test_old_revision_sections_frozen(self):
+        self.write_proposal(proposal_meta([FIRST]), proposal_body({"SCR-001": "방"}))
+        self.repo.commit_base()
+        self.repo.write(wikilib.PROPOSAL_REVISIONS, revisions_md([FIRST]).replace("첫 기획서.", "첫 기획서를 고쳤다."))
+        self.repo.commit_pr()
+        self.assertHasError(self.repo.errors(base="main"), "기존 버전 절을 고쳤다")
+
+    def test_revision_log_header_and_new_section_allowed(self):
+        """머리말은 고칠 수 있고, 새 버전 절은 맨 위에 더한다."""
+        errors = self.revise(
+            {"SCR-001": "방을 만든다", "SCR-002": "방을 보관하고 되살린다"},
+            {"version": "1.1.0", "date": "2026-12-02", "items": {"SCR-002": "minor"}},
         )
         self.assertEqual(errors, [])
 
@@ -782,8 +867,11 @@ class ProposalTest(RepoTestCase):
         self.repo.commit_base()
         (self.repo.root / wikilib.PROPOSAL_FILE).unlink()
         (self.repo.root / wikilib.PROPOSAL_SOURCES).unlink()
+        (self.repo.root / wikilib.PROPOSAL_REVISIONS).unlink()
         self.repo.commit_pr()
-        self.assertHasError(self.repo.errors(base="main"), "기획서를 지웠다")
+        errors = self.repo.errors(base="main")
+        self.assertHasError(errors, "기획서를 지웠다")
+        self.assertHasError(errors, "개정 기록을 지웠다")
 
 
 class GenerateTest(RepoTestCase):
