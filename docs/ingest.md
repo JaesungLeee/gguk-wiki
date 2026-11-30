@@ -176,7 +176,7 @@ CI에서 아래를 검사하고, 실패하면 merge를 막는다([main 보호 �
 - `domains` 값이 `domains.yml`에 있는지, 결정과 미결 항목에 `domains`가 1개 이상 있는지
 - 결정과 미결 항목의 `kind` 값, `tech` 결정의 `platforms`에 코드 레포가 있는 플랫폼(`platform-repository.yml`) 2개 이상이 있는지. 하나뿐인 `tech` 결정은 그 레포에서 관리할 플랫폼 내부 결정이다([결정 종류](data-model.md#결정-문서-형식))
 - `domains.yml`의 이름이 영어 소문자와 하이픈으로 되어 있고 겹치지 않는지
-- `people.yml`의 `name`, `github`가 겹치지 않는지, `role`이 `platforms`와 같은 값인지, `name`이 "알 수 없음"·"미정"이 아닌지
+- `people.yml`의 `name`, `github`가 겹치지 않는지, `role`이 목록이고 원소가 `platforms` 값이나 `marketing`이며 겹치지 않는지, `name`이 "알 수 없음"·"미정"이 아닌지
 - `platform-repository.yml`의 `platform`이 `platforms` 값(`design` 제외)이고 겹치지 않는지, `url`이 `https://github.com/<조직>/<레포>` 형식이고 레포 이름이 겹치지 않는지. 레포 이름이 작업 공간의 폴더 이름이 되므로 겹치면 한 레포만 clone된다
 - 새로 추가한 채팅 원본(`raw/notes/`)에 `author`가 있고, `people.yml`의 `name`이나 "알 수 없음"인지. 원본은 넣은 뒤 고칠 수 없어, 빠지거나 목록 밖 이름으로 merge되면 다시 고칠 수 없다
 - `raw/`의 기존 파일을 고치거나 지우지 않았는지. 빈 폴더를 남기는 `.gitkeep`은 원본이 아니라 검사하지 않는다. 폴더 구조를 바꿀 때(`raw/specs/` → `raw/baseline/`) 지울 수 있어야 한다

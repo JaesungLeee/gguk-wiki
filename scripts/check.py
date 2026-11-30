@@ -24,6 +24,7 @@ DECISION_REQUIRED = ("title", "status", "kind", "decided_at", "domains", "platfo
 DECISION_STATUS = ("decided", "superseded")
 DURABILITY = ("permanent", "temporal")
 PLATFORMS = ("server", "android", "ios", "design")
+ROLES = PLATFORMS + ("marketing",)
 KINDS = ("product", "tech")
 # platform-repository.yml의 url. 레포 이름(마지막 부분)이 작업 공간의 폴더 이름이 된다
 REPOSITORY_URL_RE = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -336,7 +337,10 @@ class Checker:
     def check_people_file(self) -> None:
         names, accounts = set(), set()
         for person in self.people:
-            self.one_of("people.yml", "role", person.role, PLATFORMS)
+            for role in person.roles:
+                self.one_of("people.yml", "role", role, ROLES)
+            if len(set(person.roles)) != len(person.roles):
+                self.error("people.yml", f"`{person.name}`의 `role`에 같은 값이 두 번 있다")
             if person.name in (wikilib.UNKNOWN_PERSON, wikilib.UNDECIDED_PERSON):
                 self.error("people.yml", f"`{person.name}`은 이름으로 쓸 수 없다. 목록 밖 사람과 정해지지 않은 담당자에 쓰는 값이다")
             if person.name in names:
