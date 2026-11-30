@@ -4,7 +4,7 @@
 # role: 직무 목록. server, android, ios, design, marketing 중 1개 이상. 겸임하면 모두 적는다
 - name: 이재성
   github: JaesungLeee
-  role: [android]
+  role: [android, marketing]
 - name: 심은석
   github: simeunseok
   role: [android]
@@ -28,11 +28,11 @@
   role: [server]
 - name: 박민수
   github: minsour
-  role: [server]
+  role: [server, marketing]
 - name: 이윤하
   github: labyrinth30
   role: [server]
 - name: 김민호
-  role: [design]
+  role: [design, marketing]
 - name: 이영
   role: [design]
