@@ -49,7 +49,7 @@ class Domain:
 class Person:
     name: str
     github: str | None
-    role: str
+    roles: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -93,8 +93,10 @@ def load_people(root: Path) -> list[Person]:
     for i, entry in enumerate(data):
         if not isinstance(entry, dict) or not entry.get("name") or not entry.get("role"):
             raise FormatError(f"people.yml: {i + 1}번째 항목에 name과 role이 필요하다")
+        if not isinstance(entry["role"], list):
+            raise FormatError(f"people.yml: {i + 1}번째 항목의 role은 목록으로 쓴다")
         github = entry.get("github")
-        people.append(Person(str(entry["name"]), str(github) if github else None, str(entry["role"])))
+        people.append(Person(str(entry["name"]), str(github) if github else None, tuple(str(r) for r in entry["role"])))
     return people
 
 

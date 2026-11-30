@@ -28,7 +28,7 @@ SOURCE = "raw/baseline/2026-11-06-mvp-prd.md"
 # domains.yml에 없는 도메인. TempRepo가 실제 domains.yml을 복사하므로 실제 도메인이 될 수 있는 이름(예: payment)은 쓰지 않는다
 UNKNOWN_DOMAIN = "not-a-domain"
 # 테스트용 팀원 목록. 실제 people.yml이 바뀌어도 테스트가 흔들리지 않게 따로 둔다
-PEOPLE = "- name: 홍길동\n  github: gildong\n  role: android\n- name: 김철수\n  role: design\n"
+PEOPLE = "- name: 홍길동\n  github: gildong\n  role: [android]\n- name: 김철수\n  role: [design]\n"
 
 # 템플릿의 빈 값을 채울 샘플
 SAMPLE = {
@@ -391,23 +391,35 @@ class CheckTest(RepoTestCase):
 
     def test_people_file(self):
         self.repo.write("people.yml", (
-            "- name: 홍길동\n  github: gildong\n  role: android\n"
-            "- name: 홍길동\n  role: design\n"
-            "- name: 김철수\n  github: GilDong\n  role: backend\n"
+            "- name: 홍길동\n  github: gildong\n  role: [android]\n"
+            "- name: 홍길동\n  role: [design]\n"
+            "- name: 김철수\n  github: GilDong\n  role: [backend]\n"
+            "- name: 이영희\n  role: [design, marketing, design]\n"
         ))
         errors = self.repo.errors()
         self.assertHasError(errors, "people.yml: 이름 `홍길동`이 두 번 있다")
         self.assertHasError(errors, "people.yml: GitHub 아이디 `GilDong`가 두 번 있다")
         self.assertHasError(errors, "people.yml: `role` 값 `backend`")
+        self.assertHasError(errors, "people.yml: `이영희`의 `role`에 같은 값이 두 번 있다")
+        self.assertFalse(any("`marketing`" in e for e in errors), errors)
+
+    def test_people_file_role_not_list(self):
+        self.repo.write("people.yml", "- name: 홍길동\n  role: android\n")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "check.py"), "--root", str(self.repo.root)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "error: people.yml: 1번째 항목의 role은 목록으로 쓴다\n")
 
     def test_people_file_reserved_name(self):
-        self.repo.write("people.yml", PEOPLE + "- name: 알 수 없음\n  role: ios\n- name: 미정\n  role: ios\n")
+        self.repo.write("people.yml", PEOPLE + "- name: 알 수 없음\n  role: [ios]\n- name: 미정\n  role: [ios]\n")
         errors = self.repo.errors()
         self.assertHasError(errors, "people.yml: `알 수 없음`은 이름으로 쓸 수 없다")
         self.assertHasError(errors, "people.yml: `미정`은 이름으로 쓸 수 없다")
 
     def test_people_file_missing_name(self):
-        self.repo.write("people.yml", "- name: 홍길동\n  role: android\n- role: design\n")
+        self.repo.write("people.yml", "- name: 홍길동\n  role: [android]\n- role: [design]\n")
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "check.py"), "--root", str(self.repo.root)],
             capture_output=True, text=True,
