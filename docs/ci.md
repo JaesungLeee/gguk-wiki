@@ -7,6 +7,7 @@ GitHub Actions가 하는 일과 main을 보호하는 방식을 적는다. 이 �
 | `check.yml` | PR | [형식 검사](#형식-검사). 실패하면 merge를 막는다 |
 | `regenerate.yml` | main push | [생성 파일](#생성-파일)을 다시 만들어 커밋한다 |
 | `notify.yml` | ingest·기획서 PR이 열릴 때 | 디스코드로 [PR 알림](#pr-알림)을 보낸다 |
+| `tag-proposal.yml` | 기획서가 바뀐 main push | [기획서 버전 태그](#기획서-버전-태그)를 단다 |
 
 스크립트는 CI에서만 돌아서 Python으로 쓴다. 개발자 PC에는 Python을 요구하지 않는다.
 
@@ -85,12 +86,24 @@ main은 ruleset으로 아래를 강제한다.
 - ruleset은 우회 대상이 고칠 경로를 제한하지 못한다. 생성 파일 밖을 고치지 않는 것은 CI 코드가 지킨다.
 - App 토큰으로 만든 커밋은 워크플로를 다시 실행한다. 재생성 결과가 같으면 커밋하지 않으므로 한 번에 멈춘다.
 - App secrets가 없으면 기본 `GITHUB_TOKEN`으로 커밋한다. 기본 토큰은 우회 대상이 아니라 ruleset이 걸린 지금은 실패한다.
+- [기획서 버전 태그](#기획서-버전-태그)는 커밋이 아니라 태그만 push한다. ruleset은 main 브랜치에만 걸려 있어 기본 `GITHUB_TOKEN`으로 단다.
 
 | 항목 | 내용 |
 | --- | --- |
 | App 권한 | `gguk-wiki` Contents: Write. 이 레포에만 설치한다 |
 | 비밀값 | `WIKI_APP_ID`, `WIKI_APP_PRIVATE_KEY`. GitHub는 `GITHUB_`로 시작하는 secret 이름을 허용하지 않는다 |
 | 노출 방지 | 재생성은 main push에서만 돈다. 외부 fork PR에는 secrets가 전달되지 않아 PR 검사는 secrets 없이 돈다 |
+
+## 기획서 버전 태그
+
+`proposal/project-proposal.md`가 바뀐 커밋이 main에 들어오면 frontmatter의 `version`을 읽어 그 커밋에 `proposal-v<버전>` 태그(예: `proposal-v1.2.0`)를 단다.
+
+본문에는 지금 기준만 남아([개정 기록](proposal.md#개정-기록)) 지난 버전 전체를 보려면 그 버전의 커밋을 찾아야 한다. 태그가 있으면 `git show proposal-v1.2.0:proposal/project-proposal.md`나 GitHub의 태그 화면에서 바로 연다. 두 버전 사이의 차이는 `git diff proposal-v1.1.0 proposal-v1.2.0 -- proposal/`로 본다.
+
+- **merge할 때 CI가 단다.** merge는 실행한 사람이 하므로 사람이나 스킬이 달면 빠뜨린다.
+- **이미 있는 태그는 건드리지 않는다.** 버전을 올리지 않고 기획서를 고친 커밋이나 같은 버전을 다시 읽은 경우, 첫 태그가 그 버전의 기준으로 남는다.
+- **lightweight 태그다.** 버전 설명은 개정 기록과 PR 본문에 있어 태그에 메시지를 두지 않는다.
+- version을 읽지 못하면 실패로 끝내 태그가 빠진 것을 알린다.
 
 ## PR 알림
 

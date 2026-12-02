@@ -45,7 +45,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 
 [GitHub] gguk-wiki (public)
   ├─ ruleset: PR 필수(승인 0명), 형식 검사 통과 필수
-  └─ Actions: PR 형식 검사 / ingest·기획서 PR 디스코드 알림 / merge 후 생성 파일 재생성 (GitHub App)
+  └─ Actions: PR 형식 검사 / ingest·기획서 PR 디스코드 알림 / merge 후 생성 파일 재생성 (GitHub App) / 기획서 버전 태그
 ```
 
 ## 문서 목록
