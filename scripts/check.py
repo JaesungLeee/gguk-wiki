@@ -1,4 +1,4 @@
-"""위키 문서 형식 검사. 검사 항목은 docs/ci.md의 "형식 검사"를 따른다.
+"""docs/ci.md의 "형식 검사"를 따른다.
 
     python scripts/check.py                  # 레포 전체 문서 검사
     python scripts/check.py --base origin/main  # PR 변경(raw/ 수정·삭제, 생성 파일 추가·수정)도 검사

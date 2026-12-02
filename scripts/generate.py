@@ -1,4 +1,4 @@
-"""생성 파일을 만든다. 내용은 docs/ci.md의 "생성 파일"를 따른다.
+"""docs/ci.md의 "생성 파일"을 따른다.
 
     python scripts/generate.py            # wiki/domains/, index.md, log.md, action-items.md를 다시 쓴다
     python scripts/generate.py --dry-run  # 쓰지 않고 만들 수 있는지만 확인한다

@@ -1,6 +1,5 @@
-# ingest PR과 기획서 갱신 PR이 열리면 팀 디스코드 채널에 카드로 알린다. docs/ci.md의 "PR 알림"을 따른다.
+# docs/ci.md의 "PR 알림"을 따른다.
 #
-# fork PR에는 secrets가 전달되지 않는다.
 # PR 제목과 본문은 환경 변수로 넘겨 셸에 끼워 넣지 않는다.
 name: PR 알림
 
@@ -48,7 +47,7 @@ jobs:
           case "$HEAD_REF" in
             proposal/*)
               label="📝 기획서 갱신"; lead="기획서 갱신 PR이 올라왔어요"; footer="gguk-wiki"; color=2336090
-              # 버전은 base와 head의 frontmatter, 등급은 head의 마지막 개정 기록에서 센다
+              # 버전 변화는 base와 head의 frontmatter를 비교한다
               fetch() {
                 gh api "repos/$REPO/contents/proposal/project-proposal.md?ref=$1" \
                   -H "Accept: application/vnd.github.raw" 2>/dev/null \
