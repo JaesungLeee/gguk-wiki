@@ -1,4 +1,4 @@
-"""위키 문서를 읽는 공통 함수. generate.py와 check.py가 함께 쓴다."""
+"""위키 문서를 읽는 공통 함수. generate.py, check.py, report.py가 함께 쓴다."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ ACTION_ITEMS_DIR = "wiki/action-items"
 OPEN_QUESTIONS_DIR = "wiki/open-questions"
 DOMAIN_PAGES_DIR = "wiki/domains"
 BASELINE_DIR = "raw/baseline"
+# 위키 점검 판정 기록. procedures/doctor.md를 따른다.
+DIAGNOSES_FILE = "wiki/diagnoses.yml"
 
 # 기획서, 대응표, 개정 기록. procedures/proposal.md를 따른다.
 PROPOSAL_FILE = "proposal/project-proposal.md"
@@ -111,6 +113,20 @@ def load_repositories(root: Path) -> list[Repository]:
             raise FormatError(f"platform-repository.yml: {i + 1}번째 항목에 platform과 url이 필요하다")
         repos.append(Repository(str(entry["platform"]), str(entry["url"])))
     return repos
+
+
+def load_diagnoses(root: Path) -> list:
+    """판정 기록의 항목 목록. 파일이 없으면 빈 목록이다."""
+    path = root / DIAGNOSES_FILE
+    if not path.is_file():
+        return []
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as e:
+        raise FormatError(f"읽을 수 없다: {e}") from e
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        raise FormatError("`items` 목록이 없다")
+    return data["items"]
 
 
 def parse_frontmatter(path: Path) -> dict:

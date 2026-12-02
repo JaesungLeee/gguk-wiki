@@ -14,6 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 import wikilib
 from wikilib import FormatError, nfc
 
@@ -38,6 +40,11 @@ ACTION_STATUS = ("open", "done", "dropped")
 OPEN_QUESTION_REQUIRED = ("source", "items")
 OPEN_QUESTION_ITEM_REQUIRED = ("question", "domains", "kind", "status")
 OPEN_QUESTION_STATUS = ("open", "resolved", "dropped")
+
+# 위키 점검 판정 기록. procedures/doctor.md를 따른다
+DIAGNOSIS_REQUIRED = ("check", "targets", "verdict", "reviewed_at", "reviewer", "reason", "issue")
+DIAGNOSIS_CHECKS = ("stale", "contradiction", "evidence")
+DIAGNOSIS_VERDICTS = ("false-positive", "confirmed", "resolved")
 
 # 기획서. procedures/proposal.md를 따른다
 VERSION_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
@@ -126,6 +133,10 @@ def revision_entries(body: str) -> tuple[dict[str, dict], list[str], list[str]]:
         elif line.strip():
             stray.append(line)
     return entries, stray, duplicates
+
+
+def positive_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
 def supersedes_list(value) -> list:
@@ -382,6 +393,61 @@ class Checker:
             elif "resolved_by" in item:
                 self.error(where, "`resolved_by`는 `resolved`일 때만 쓴다")
 
+    def check_diagnoses(self) -> None:
+        rel = wikilib.DIAGNOSES_FILE
+        try:
+            items = wikilib.load_diagnoses(self.root)
+        except FormatError as e:
+            self.error(rel, str(e))
+            return
+        for i, item in enumerate(items, start=1):
+            where = f"{rel} items[{i}]"
+            if not isinstance(item, dict):
+                self.error(where, "항목은 키-값 형식이어야 한다")
+                continue
+            self.require(where, item, DIAGNOSIS_REQUIRED)
+            if self.present(where, item, "check"):
+                self.one_of(where, "check", item["check"], DIAGNOSIS_CHECKS)
+            if self.present(where, item, "verdict"):
+                self.one_of(where, "verdict", item["verdict"], DIAGNOSIS_VERDICTS)
+            if item.get("verdict") == "confirmed" and item.get("check") != "stale":
+                self.error(where, "`confirmed`는 `stale`에만 쓴다")
+            if item.get("verdict") == "resolved":
+                if not positive_int(item.get("pr")):
+                    self.error(where, "`resolved`이면 `pr`에 고치는 ingest PR 번호가 있어야 한다")
+            elif "pr" in item:
+                self.error(where, "`pr`은 `resolved`일 때만 쓴다")
+            if self.present(where, item, "reviewed_at") and wikilib.date_str(item["reviewed_at"]) is None:
+                self.error(where, "`reviewed_at`은 YYYY-MM-DD 날짜여야 한다")
+            if self.present(where, item, "reviewer") and item["reviewer"] not in self.person_names:
+                self.error(where, f"`reviewer` 값 `{item['reviewer']}`이 people.yml에 없다")
+            self.present(where, item, "reason")
+            if self.present(where, item, "issue") and not positive_int(item["issue"]):
+                self.error(where, "`issue`는 이슈 번호여야 한다")
+            if self.present(where, item, "targets"):
+                self.diagnosis_targets(where, item["targets"])
+
+    def diagnosis_targets(self, where: str, value) -> None:
+        """발견 키의 대상 경로. 미결 항목만 `#순번`을 붙인다."""
+        if not isinstance(value, list) or not all(isinstance(t, str) for t in value):
+            self.error(where, "`targets`는 경로 목록이어야 한다")
+            return
+        targets = [nfc(t) for t in value]
+        if len(set(targets)) != len(targets):
+            self.error(where, "`targets`에 같은 경로가 두 번 있다")
+        if targets != sorted(targets):
+            self.error(where, "`targets`는 사전순으로 쓴다. 발견 키와 같은 순서여야 판정이 발견에 이어진다")
+        for target in targets:
+            path, _, index = target.partition("#")
+            if path not in self.files:
+                self.error(where, f"`targets`가 가리키는 파일 `{path}`가 없다")
+            elif index:
+                items = self.open_questions.get(path, {}).get("items")
+                if not path.startswith(wikilib.OPEN_QUESTIONS_DIR + "/"):
+                    self.error(where, f"`#순번`은 미결 파일에만 붙인다: `{target}`")
+                elif not index.isdigit() or not isinstance(items, list) or not 1 <= int(index) <= len(items):
+                    self.error(where, f"`{target}`의 순번이 미결 항목 범위를 벗어난다")
+
     def check_domains_file(self) -> None:
         seen = set()
         for domain in wikilib.load_domains(self.root):
@@ -435,6 +501,7 @@ class Checker:
             self.check_action_items(rel, path)
         for rel, path in wikilib.list_docs(self.root, wikilib.OPEN_QUESTIONS_DIR):
             self.check_open_questions(rel, path)
+        self.check_diagnoses()
         self.check_proposal()
 
     # 기획서
@@ -668,6 +735,10 @@ class Checker:
                 self.error(rel, "개정 기록을 지웠다")
             if rel == wikilib.PROPOSAL_REVISIONS and status in ("M", "T"):
                 self.check_revision_log_frozen(base, rel)
+            if rel == wikilib.DIAGNOSES_FILE and status == "D":
+                self.error(rel, "판정 기록을 지웠다")
+            if rel == wikilib.DIAGNOSES_FILE and status in ("M", "T"):
+                self.check_diagnoses_frozen(base, rel)
 
     def check_proposal_revision(self, base: str, rel: str) -> None:
         """본문이 바뀌면 개정 기록이 하나 늘고, 바뀐 항목마다 등급이 있어야 한다. 손으로 고친 기획서를 막는다."""
@@ -745,6 +816,21 @@ class Checker:
         new_sections = split_revision_sections((self.root / rel).read_text(encoding="utf-8"))
         if len(new_sections) < len(old_sections) or new_sections[len(new_sections) - len(old_sections):] != old_sections:
             self.error(rel, "기존 버전 절을 고쳤다. 개정 기록은 새 버전 절만 맨 위에 더한다")
+
+    def check_diagnoses_frozen(self, base: str, rel: str) -> None:
+        """판정 기록은 끝에 덧붙이기만 한다."""
+        old = subprocess.run(
+            ["git", "-C", str(self.root), "show", f"{base}:{rel}"], capture_output=True,
+        )
+        if old.returncode != 0:
+            return
+        try:
+            old_items = yaml.safe_load(old.stdout.decode("utf-8")).get("items") or []
+            new_items = wikilib.load_diagnoses(self.root)
+        except (AttributeError, yaml.YAMLError, FormatError):
+            return  # 형식 오류는 check_diagnoses가 낸다
+        if new_items[: len(old_items)] != old_items:
+            self.error(rel, "기존 판정을 고치거나 지웠다. 판정 기록은 끝에만 더한다")
 
     def check_note(self, rel: str, path: Path) -> None:
         """새로 추가한 채팅 원본에 말한 사람이 있는지 본다."""
