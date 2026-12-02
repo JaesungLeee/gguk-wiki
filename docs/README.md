@@ -13,7 +13,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 | 위키 저장소 | `JaesungLeee/gguk-wiki`. public ([공개 범위](public-scope.md)) |
 | 기획서 | 위키에서 뽑는 공용 기획서 하나. 따로 기획자는 없다 ([기획서](proposal.md)) |
 | 디자인 | Figma. 위키에는 디자인 결정만 둔다 ([진실의 기준](data-model.md#진실의-기준)) |
-| 협업 채널 | 디스코드. ingest·기획서 PR이 열리면 알림만 보낸다 ([PR 알림](ci.md#pr-알림)) |
+| 협업 채널 | 디스코드. ingest·기획서 PR과 위키 점검 이슈가 열리면 알림만 보낸다 ([PR 알림](ci.md#pr-알림), [위키 점검](ci.md#위키-점검)) |
 | LLM 도구 | 각자 PC의 Claude Code, Codex, Pi. 개인 구독으로 쓴다 |
 
 ## 1단계 범위
@@ -47,7 +47,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 
 [GitHub] gguk-wiki (public)
   ├─ ruleset: PR 필수(승인 0명), 형식 검사 통과 필수
-  └─ Actions: PR 형식 검사 / ingest·기획서 PR 디스코드 알림 / merge 후 생성 파일 재생성 (GitHub App) / 기획서 버전 태그
+  └─ Actions: PR 형식 검사 / ingest·기획서 PR 디스코드 알림 / merge 후 생성 파일 재생성 (GitHub App) / 기획서 버전 태그 / 주간 위키 점검 이슈와 디스코드 알림
 ```
 
 ## 문서 목록
@@ -62,7 +62,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 | 위키와 코드를 조회하는 방식 | [조회](retrieval.md) |
 | 기획서를 뽑는 방식 | [기획서](proposal.md) |
 | 오래된 주장, 모순, 잘못된 근거를 찾는 방식 | [위키 점검](doctor.md) |
-| 생성 파일, 형식 검사, main 보호, PR 알림 | [CI와 레포 보호](ci.md) |
+| 생성 파일, 형식 검사, 위키 점검 워크플로, main 보호, PR 알림 | [CI와 레포 보호](ci.md) |
 | Claude Code 플러그인 구성과 배포 | [플러그인](plugin.md) |
 | 작업 공간, 설정 스크립트, 필요 조건 | [작업 공간](workspace.md) |
 | Codex·Pi 지원 | [다른 LLM 도구](other-tools.md) |
