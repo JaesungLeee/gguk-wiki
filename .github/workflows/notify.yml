@@ -1,0 +1,42 @@
+# ingest PR이 열리면 팀 디스코드 채널에 알린다. docs/ingest.md의 "PR 알림"을 따른다.
+#
+# 웹훅 주소: secrets DISCORD_WEBHOOK_URL. 없으면 알리지 않고 넘어간다.
+# 레포 안 ingest/ 브랜치의 PR만 알린다. fork PR에는 secrets가 전달되지 않는다.
+# 코드를 checkout하지 않고, PR 제목은 환경 변수로 넘겨 셸에 끼워 넣지 않는다.
+name: PR 알림
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      startsWith(github.head_ref, 'ingest/')
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    env:
+      WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: 디스코드 알림
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL이 없어 알리지 않는다"
+            exit 0
+          fi
+          # 맨 앞의 @here만 멘션한다. allowed_mentions에 everyone만 허용하면 @here와 @everyone이 함께 열리므로,
+          # 제목에 들어간 @everyone·@here는 폭 없는 공백을 넣어 멘션되지 않게 한다.
+          safe_title=$(printf '%s' "$PR_TITLE" | sed -e 's/@everyone/@​everyone/g' -e 's/@here/@​here/g')
+          payload=$(jq -n \
+            --arg content "@here 📥 위키 ingest PR #${PR_NUMBER}: ${safe_title}
+          올린 사람: ${PR_AUTHOR}
+          ${PR_URL}" \
+            '{content: $content, allowed_mentions: {parse: ["everyone"]}}')
+          curl -fsS -X POST -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
