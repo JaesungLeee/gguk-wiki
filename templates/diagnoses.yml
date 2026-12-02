@@ -1,0 +1,16 @@
+# 위키 점검 발견에 사람이 내린 판정(wiki/diagnoses.yml). procedures/doctor.md의 「판정 기록」을 따른다.
+items:
+  - check: contradiction            # stale | contradiction | evidence. overdue는 기록하지 않는다
+    targets:                        # 발견 키의 대상 경로. 발견 키와 같은 순서(사전순)
+      - wiki/decisions/2026-09-04-알림-목록-표시.md
+      - wiki/decisions/2026-09-04-코멘트-작성-시각-표기.md
+    verdict: false-positive         # false-positive(문제가 아니다) | confirmed(지금도 맞다. stale에만) | resolved(고칠 ingest PR을 열었다)
+    reviewed_at: 2026-12-08         # YYYY-MM-DD. 판정한 날
+    reviewer: 이재성                 # people.yml의 name
+    reason: 알림 결정에 코멘트 작성 시각과 다른 규칙이라고 적혀 있다   # 판정 이유 한 줄
+    issue: 41                       # 발견이 나온 이슈 번호
+    # pr: 43                        # resolved일 때 필수. 고치는 ingest PR 번호
+
+# 유효 기간. 유효한 기록이 있는 발견은 점검 결과에서 뺀다.
+# - false-positive, resolved: 대상 결정이 모두 decided이고 대상 미결 항목이 모두 open인 동안
+# - confirmed: 위 조건에 더해, reviewed_at을 마지막 확인일로 한 오래됨 기준(procedures/doctor.md 「점검 종류」)이 지나기 전까지

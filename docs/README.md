@@ -26,8 +26,9 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 | 위키 조회 | ask | 출처를 붙이고, 대체된 결정은 빼고 답한다 ([조회](retrieval.md)) |
 | 다른 레포 조회 | ask | 다른 플랫폼의 코드를 default 브랜치 기준으로 읽는다 ([코드 조회](retrieval.md#코드-조회)) |
 | 기획서 갱신 | proposal | 위키의 기획 결정으로 공용 기획서를 갱신한다 ([기획서](proposal.md)) |
+| 위키 점검 | doctor | 오래된 주장, 모순, 잘못된 근거를 찾아 이슈로 알린다. 고치는 것은 ingest가 한다 ([위키 점검](doctor.md)) |
 
-**하지 않는 것**: 디스코드 봇, 자체 MCP 서버, 호스팅 서버, Claude Code 훅, 자동 lint, 검색 기록·성과 측정, 검색 고도화.
+**하지 않는 것**: 디스코드 봇, 자체 MCP 서버, 호스팅 서버, Claude Code 훅, 검색 기록·성과 측정, 검색 고도화.
 
 ## 구조도
 
@@ -37,6 +38,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
     ├─ ingest 스킬   ──▶ 브랜치 · 커밋 · gh pr create ──▶ [GitHub] gguk-wiki
     │    └─ 노션 MCP (선택, 노션 회의록을 넣는 사람만)
     ├─ proposal 스킬 ──▶ 위키 결정으로 proposal/ 갱신 · gh pr create ──▶ [GitHub] gguk-wiki
+    ├─ doctor 스킬   ──▶ 위키 점검 이슈 · 판정 기록 gh pr create ──▶ [GitHub] gguk-wiki
     └─ ask 스킬      ──▶ ~/gguk/ 로컬 clone을 default 브랜치 기준으로 읽기
                            ├─ gguk-wiki/
                            ├─ Team-MINO-Node/
@@ -59,6 +61,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 | 위키에 넣는 흐름 | [ingest](ingest.md) |
 | 위키와 코드를 조회하는 방식 | [조회](retrieval.md) |
 | 기획서를 뽑는 방식 | [기획서](proposal.md) |
+| 오래된 주장, 모순, 잘못된 근거를 찾는 방식 | [위키 점검](doctor.md) |
 | 생성 파일, 형식 검사, main 보호, PR 알림 | [CI와 레포 보호](ci.md) |
 | Claude Code 플러그인 구성과 배포 | [플러그인](plugin.md) |
 | 작업 공간, 설정 스크립트, 필요 조건 | [작업 공간](workspace.md) |
