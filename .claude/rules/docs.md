@@ -39,4 +39,4 @@ paths:
 
 - 절 제목을 바꾸거나 절을 옮겼으면 그 앵커를 가리키는 링크를 grep해 함께 고친다.
 - `AGENTS.md`는 200줄을 넘기지 않는다. 넘을 것 같으면 문서를 고칠 때만 필요한 내용을 이 폴더로 옮긴다. 스킬이 따르는 규칙은 옮기지 않는다. 스킬은 `AGENTS.md`와 `procedures/`만 주입받는다.
-- `scripts/check.py`와 `scripts/generate.py`는 `docs/ci.md`의 「생성 파일」과 「형식 검사」를 사양으로 삼는다. 그 절을 옮기면 스크립트와 워크플로 첫 줄에서 그 절을 가리키는 주석도 고친다.
+- `scripts/check.py`, `scripts/generate.py`, `scripts/report.py`는 `docs/ci.md`의 「생성 파일」, 「형식 검사」, 「위키 점검」을 사양으로 삼는다. 그 절을 옮기면 스크립트와 워크플로 첫 줄에서 그 절을 가리키는 주석도 고친다.

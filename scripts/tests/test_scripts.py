@@ -1,10 +1,11 @@
-"""scripts/의 형식 검사와 생성 스크립트 테스트.
+"""scripts/의 형식 검사, 생성, 위키 점검 스크립트 테스트.
 
     python -m unittest discover -s scripts/tests
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import shutil
 import subprocess
@@ -21,6 +22,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import check  # noqa: E402
 import generate  # noqa: E402
+import report  # noqa: E402
 import wikilib  # noqa: E402
 
 REPO = SCRIPTS.parent
@@ -127,6 +129,12 @@ class TempRepo:
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "base")
         self.git("checkout", "-q", "-b", "pr")
+
+    def commit_base_from_head(self) -> None:
+        """PR 브랜치를 main에 합치고 새 PR 브랜치로 옮긴다."""
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--ff-only", "pr")
+        self.git("checkout", "-q", "-B", "pr")
 
     def commit_pr(self) -> None:
         self.git("add", "-A")
@@ -962,6 +970,198 @@ class GenerateTest(RepoTestCase):
         generate.write(self.repo.root, self.outputs)
         self.assertFalse((self.repo.root / f"wiki/domains/{UNKNOWN_DOMAIN}.md").exists())
         self.assertEqual((self.repo.root / "wiki/index.md").read_text(encoding="utf-8"), self.outputs["wiki/index.md"])
+
+
+DECISION_A = "wiki/decisions/2026-09-04-알림-목록-표시.md"
+DECISION_B = "wiki/decisions/2026-09-04-코멘트-작성-시각-표기.md"
+QUESTIONS = "wiki/open-questions/baseline/2026-11-06-mvp-prd.md"
+ACTIONS = "wiki/action-items/baseline/2026-11-06-mvp-prd.md"
+
+
+def diagnosis(**overrides) -> dict:
+    data = {
+        "check": "contradiction",
+        "targets": [DECISION_A, DECISION_B],
+        "verdict": "false-positive",
+        "reviewed_at": "2026-12-08",
+        "reviewer": "홍길동",
+        "reason": "의도한 차이",
+        "issue": 41,
+    }
+    data.update(overrides)
+    return {k: v for k, v in data.items() if v is not ...}
+
+
+class DiagnosesTest(RepoTestCase):
+    def setUp(self):
+        super().setUp()
+        self.repo.doc(DECISION_A, decision(title="알림 목록", decided_at="2026-09-04"))
+        self.repo.doc(DECISION_B, decision(title="코멘트 시각", decided_at="2026-09-04"))
+        self.repo.doc(QUESTIONS, {"source": SOURCE, "items": [
+            {"question": "라벨인가 툴팁인가", "domains": ["deck"], "kind": "product", "status": "open"},
+        ]})
+
+    def write(self, *items) -> None:
+        self.repo.write(wikilib.DIAGNOSES_FILE, yaml.safe_dump({"items": list(items)}, allow_unicode=True, sort_keys=False))
+
+    def test_template_passes(self):
+        data = yaml.safe_load((REPO / "templates/diagnoses.yml").read_text(encoding="utf-8"))
+        for item in data["items"]:
+            item["reviewer"] = "홍길동"
+        self.repo.write(wikilib.DIAGNOSES_FILE, yaml.safe_dump(data, allow_unicode=True))
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_template_values_match(self):
+        text = (REPO / "templates/diagnoses.yml").read_text(encoding="utf-8")
+        check_line = next(line for line in text.splitlines() if line.strip().startswith("- check:"))
+        verdict_line = next(line for line in text.splitlines() if line.strip().startswith("verdict:"))
+        self.assertEqual(set(re.findall(r"[a-z-]+", check_line.split("#")[1].split(".")[0])), set(check.DIAGNOSIS_CHECKS))
+        self.assertEqual(set(re.findall(r"([a-z-]+)\(", verdict_line)), set(check.DIAGNOSIS_VERDICTS))
+
+    def test_no_file(self):
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_valid(self):
+        self.write(
+            diagnosis(),
+            diagnosis(check="stale", targets=[DECISION_A], verdict="confirmed"),
+            diagnosis(check="contradiction", targets=[DECISION_A, f"{QUESTIONS}#1"], verdict="resolved", pr=43),
+        )
+        self.assertEqual(self.repo.errors(), [])
+
+    def test_errors(self):
+        self.write(
+            diagnosis(check="overdue", verdict="maybe", reviewed_at="12/08", reviewer="최다은", issue="41"),
+            diagnosis(verdict="confirmed"),
+            diagnosis(verdict="resolved"),
+            diagnosis(pr=43),
+            diagnosis(targets=[DECISION_B, DECISION_A]),
+            diagnosis(targets=[DECISION_A, DECISION_A]),
+            diagnosis(targets=["wiki/decisions/없음.md", f"{DECISION_A}#1", f"{QUESTIONS}#2"]),
+            diagnosis(reason=...),
+        )
+        errors = self.repo.errors()
+        where = f"{wikilib.DIAGNOSES_FILE} items"
+        self.assertHasError(errors, f"{where}[1]: `check` 값 `overdue`")
+        self.assertHasError(errors, f"{where}[1]: `verdict` 값 `maybe`")
+        self.assertHasError(errors, f"{where}[1]: `reviewed_at`은")
+        self.assertHasError(errors, f"{where}[1]: `reviewer` 값 `최다은`")
+        self.assertHasError(errors, f"{where}[1]: `issue`는")
+        self.assertHasError(errors, f"{where}[2]: `confirmed`는 `stale`에만")
+        self.assertHasError(errors, f"{where}[3]: `resolved`이면 `pr`")
+        self.assertHasError(errors, f"{where}[4]: `pr`은 `resolved`일 때만")
+        self.assertHasError(errors, f"{where}[5]: `targets`는 사전순")
+        self.assertHasError(errors, f"{where}[6]: `targets`에 같은 경로")
+        self.assertHasError(errors, f"{where}[7]: `targets`가 가리키는 파일 `wiki/decisions/없음.md`")
+        self.assertHasError(errors, f"{where}[7]: `#순번`은 미결 파일에만")
+        self.assertHasError(errors, f"{where}[7]: `{QUESTIONS}#2`의 순번")
+        self.assertHasError(errors, f"{where}[8]: 필수 필드 `reason`")
+
+    def test_not_a_list(self):
+        self.repo.write(wikilib.DIAGNOSES_FILE, "check: stale\n")
+        self.assertHasError(self.repo.errors(), f"{wikilib.DIAGNOSES_FILE}: `items` 목록이 없다")
+
+    def test_append_only(self):
+        self.write(diagnosis())
+        self.repo.commit_base()
+        self.write(diagnosis(), diagnosis(check="stale", targets=[DECISION_A], verdict="confirmed"))
+        self.repo.commit_pr()
+        self.assertEqual(self.repo.errors(base="main"), [])
+        self.repo.commit_base_from_head()
+        self.write(diagnosis(reason="바꾼 이유"))
+        self.repo.commit_pr()
+        self.assertHasError(self.repo.errors(base="main"), "기존 판정을 고치거나 지웠다")
+
+
+class ReportTest(RepoTestCase):
+    TODAY = dt.date(2026, 12, 7)
+    URL = "https://github.com/org/gguk-wiki"
+
+    def setUp(self):
+        super().setUp()
+        # 2026-12-07 기준으로 2026-09-08 결정은 90일째라 걸리고, 2026-09-09 결정은 89일째라 걸리지 않는다
+        self.old = "wiki/decisions/2026-09-04-덱-장수.md"
+        self.edge = "wiki/decisions/2026-09-08-덱-정렬.md"
+        self.fresh = "wiki/decisions/2026-09-09-덱-라벨.md"
+        self.repo.doc(self.old, decision(title="덱 [8]장", decided_at="2026-09-04", durability="temporal"))
+        self.repo.doc(self.edge, decision(title="덱 정렬", decided_at="2026-09-08", durability="temporal"))
+        self.repo.doc(self.fresh, decision(title="덱 라벨", decided_at="2026-09-09", durability="temporal"))
+        self.repo.doc("wiki/decisions/2026-09-04-원칙.md", decision(title="원칙", decided_at="2026-09-04"))
+        self.repo.doc("wiki/decisions/2026-09-04-옛-결정.md", decision(
+            title="옛 결정", decided_at="2026-09-04", durability="temporal", status="superseded",
+            superseded_by=self.fresh))
+        self.repo.doc(self.fresh, decision(
+            title="덱 라벨", decided_at="2026-09-09", durability="temporal", supersedes="wiki/decisions/2026-09-04-옛-결정.md"))
+        self.repo.doc(ACTIONS, {"source": SOURCE, "items": [
+            {"task": "지난 일", "assignee": ["홍길동", "김철수"], "status": "open", "due": "2026-12-06"},
+            {"task": "오늘 일", "assignee": ["홍길동"], "status": "open", "due": "2026-12-07"},
+            {"task": "끝난 일", "assignee": ["홍길동"], "status": "done", "due": "2026-11-01"},
+            {"task": "예전 일", "assignee": "디자인 팀", "status": "open", "due": "2026-11-01"},
+        ]})
+
+    def keys(self) -> list[str]:
+        return [f.key for f in report.Report(self.repo.root, self.URL, self.TODAY).findings()]
+
+    def test_findings(self):
+        self.assertEqual(self.keys(), [
+            f"stale:{self.old}", f"stale:{self.edge}", f"overdue:{ACTIONS}#1", f"overdue:{ACTIONS}#4",
+        ])
+
+    def test_confirmed_resets_clock(self):
+        self.repo.write(wikilib.DIAGNOSES_FILE, yaml.safe_dump({"items": [
+            diagnosis(check="stale", targets=[self.old], verdict="confirmed", reviewed_at="2026-09-10"),
+            diagnosis(check="stale", targets=[self.edge], verdict="confirmed", reviewed_at="2026-09-08"),
+        ]}, allow_unicode=True))
+        self.assertNotIn(f"stale:{self.old}", self.keys())
+        self.assertIn(f"stale:{self.edge}", self.keys())
+
+    def test_latest_record_wins(self):
+        self.repo.write(wikilib.DIAGNOSES_FILE, yaml.safe_dump({"items": [
+            diagnosis(check="stale", targets=[self.old], verdict="false-positive", reviewed_at="2026-09-10"),
+            diagnosis(check="stale", targets=[self.edge], verdict="confirmed", reviewed_at="2026-09-10"),
+            diagnosis(check="stale", targets=[self.edge], verdict="false-positive", reviewed_at="2026-09-11"),
+        ]}, allow_unicode=True))
+        self.assertEqual([k for k in self.keys() if k.startswith("stale:")], [])
+
+    def test_record_ends_when_target_superseded(self):
+        new = "wiki/decisions/2026-12-01-덱-장수.md"
+        self.repo.write(wikilib.DIAGNOSES_FILE, yaml.safe_dump({"items": [
+            diagnosis(check="stale", targets=[self.old], verdict="false-positive"),
+        ]}, allow_unicode=True))
+        self.repo.doc(self.old, decision(
+            title="덱 [8]장", decided_at="2026-09-04", durability="temporal", status="superseded", superseded_by=new))
+        report_ = report.Report(self.repo.root, self.URL, self.TODAY)
+        self.assertFalse(report_.alive(report_.records[f"stale:{self.old}"]))
+
+    def test_issue_body(self):
+        findings = report.Report(self.repo.root, self.URL, self.TODAY).findings()
+        previous = f"- [ ] **[오래됨]** 예전 <!-- key: stale:{self.old} -->\n"
+        body = report.build(findings, previous)
+        self.assertTrue(body.startswith("## 요약\n\n새로 나옴 3 · 남은 항목 1\n오래됨 2 · 기한 지남 2\n"), body)
+        new, remaining = body.split("## 남은 항목")
+        self.assertIn(f"<!-- key: stale:{self.edge} -->", new)
+        self.assertIn(f"<!-- key: stale:{self.old} -->", remaining)
+        self.assertIn("- [ ] **[오래됨]** [덱 \\[8\\]장](https://github.com/org/gguk-wiki/blob/HEAD/wiki/decisions/", remaining)
+        self.assertIn("· 마지막 확인 2026-09-04", remaining)
+        self.assertIn("· 기한 2026-12-06 · 담당 홍길동, 김철수", new)
+        self.assertNotIn("## 남은 항목", report.build(findings, None))
+        self.assertEqual(report.build([], None), "")
+
+    def test_card(self):
+        findings = report.Report(self.repo.root, self.URL, self.TODAY).findings()
+        card = report.card(report.build(findings * 2, "").replace("\n", "\r\n"))
+        self.assertEqual((card["new"], card["remaining"]), (8, 0))
+        lines = card["description"].split("\n")
+        self.assertEqual(lines[:2], ["새로 나옴 8 · 남은 항목 0", "오래됨 4 · 기한 지남 4"])
+        self.assertEqual(lines[3], "• [오래됨] 덱 [8]장 · 마지막 확인 2026-09-04")
+        self.assertEqual(lines[-1], "외 3건")
+        self.assertNotIn("key:", card["description"])
+
+    def test_card_without_new(self):
+        findings = report.Report(self.repo.root, self.URL, self.TODAY).findings()
+        body = report.build(findings, report.build(findings, None))
+        self.assertEqual(report.card(body)["new"], 0)
+        self.assertEqual(report.card(body)["remaining"], 4)
 
 
 class RealRepoTest(unittest.TestCase):

@@ -1,0 +1,172 @@
+# docs/ci.md의 "위키 점검"을 따른다.
+#
+# 이슈 본문은 파일과 환경 변수로 넘겨 셸에 끼워 넣지 않는다.
+name: 위키 점검
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: wiki-check
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+      WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: 의존성 설치
+        run: pip install -r scripts/requirements.txt
+
+      - name: 점검 이슈
+        id: issue
+        run: |
+          today=$(TZ=Asia/Seoul date +%F)
+          gh label create wiki-check --color E67E22 --description "위키 점검" 2>/dev/null || true
+
+          # 지난 주간 이슈. doctor 이슈(위키 내용 점검)는 뺀다
+          prev=$(gh issue list --label wiki-check --state all --limit 100 --json number,title,state,createdAt \
+            --jq '[.[] | select(.title | startswith("위키 점검 "))] | sort_by(.createdAt) | last | select(. != null) | "\(.number) \(.state)"')
+          prev_number=${prev%% *}
+          prev_state=${prev##* }
+          previous=()
+          if [ -n "$prev" ]; then
+            gh issue view "$prev_number" --json body --jq .body > previous.md
+            previous=(--previous previous.md)
+          fi
+
+          python scripts/report.py build --repo-url "$REPO_URL" --today "$today" --out issue.md "${previous[@]}"
+
+          if [ ! -s issue.md ]; then
+            echo "발견 없음"
+            if [ "$prev_state" = OPEN ]; then
+              gh issue close "$prev_number" --comment "이번 주 점검에서 발견이 없다"
+            fi
+            exit 0
+          fi
+          url=$(gh issue create --title "위키 점검 $today" --label wiki-check --body-file issue.md)
+          number=${url##*/}
+          if [ "$prev_state" = OPEN ]; then
+            gh issue close "$prev_number" --comment "다음 점검: #$number"
+          fi
+          {
+            echo "url=$url"
+            echo "title=#$number 위키 점검 $today"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: 디스코드 알림
+        if: steps.issue.outputs.url != ''
+        env:
+          ISSUE_URL: ${{ steps.issue.outputs.url }}
+          ISSUE_TITLE: ${{ steps.issue.outputs.title }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL이 없어 알리지 않는다"
+            exit 0
+          fi
+          card=$(python scripts/report.py card --body issue.md)
+          if [ "$(jq .new <<<"$card")" -gt 0 ]; then
+            payload=$(jq -n \
+              --argjson card "$card" \
+              --arg title "$ISSUE_TITLE" \
+              --arg url "$ISSUE_URL" \
+              --arg sha "${GITHUB_SHA::7}" '
+              {
+                content: "@here 위키 점검에서 새로 확인할 항목이 나왔어요",
+                allowed_mentions: {parse: ["everyone"]},
+                embeds: [{
+                  author: {name: "🔍 위키 점검 · 주간"},
+                  title: $title,
+                  url: $url,
+                  color: 15105570,
+                  description: ($card.description | if length > 4000 then .[0:3999] + "…" else . end),
+                  fields: [
+                    {name: "점검", value: "주간 자동", inline: true},
+                    {name: "기준", value: ("`main@" + $sha + "`"), inline: true}
+                  ],
+                  footer: {text: "gguk-wiki · 판정은 이슈에서, 고치기는 ingest로"}
+                }]
+              }')
+          else
+            # 지난 점검에서 남은 항목만 있으면 멘션 없이 한 줄로 알린다
+            payload=$(jq -n \
+              --argjson card "$card" \
+              --arg number "${ISSUE_URL##*/}" \
+              --arg url "$ISSUE_URL" '
+              {
+                content: "🔍 위키 점검 [#\($number)](<\($url)>) · 새 발견 없음 · 남은 항목 \($card.remaining)건",
+                allowed_mentions: {parse: []}
+              }')
+          fi
+          curl -fsS -X POST -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
+
+  doctor:
+    if: github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'wiki-check')
+    runs-on: ubuntu-24.04
+    env:
+      WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_URL: ${{ github.event.issue.html_url }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: 의존성 설치
+        run: pip install -r scripts/requirements.txt
+
+      - name: 디스코드 알림
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "DISCORD_WEBHOOK_URL이 없어 알리지 않는다"
+            exit 0
+          fi
+          printf '%s\n' "$ISSUE_BODY" > issue.md
+          card=$(python scripts/report.py card --body issue.md)
+          if [ "$(jq .new <<<"$card")" -eq 0 ]; then
+            echo "새로 나온 발견이 없어 알리지 않는다"
+            exit 0
+          fi
+          payload=$(jq -n \
+            --argjson card "$card" \
+            --arg title "#${ISSUE_NUMBER} ${ISSUE_TITLE}" \
+            --arg url "$ISSUE_URL" \
+            --arg user "$ISSUE_AUTHOR" '
+            {
+              content: "@here 위키 내용 점검 결과가 올라왔어요",
+              allowed_mentions: {parse: ["everyone"]},
+              embeds: [{
+                author: {name: "🩺 위키 점검 · 내용"},
+                title: (if ($title | length) > 256 then $title[0:255] + "…" else $title end),
+                url: $url,
+                color: 15105570,
+                description: ($card.description | if length > 4000 then .[0:3999] + "…" else . end),
+                fields: [{name: "올린 사람", value: $user, inline: true}],
+                footer: {text: "gguk-wiki · LLM 판정이라 틀릴 수 있어요"}
+              }]
+            }')
+          curl -fsS -X POST -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
