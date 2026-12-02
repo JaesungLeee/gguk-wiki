@@ -1,9 +1,7 @@
-"""생성 파일을 만든다. 내용은 docs/ingest.md의 "생성 파일은 스크립트가 만든다"를 따른다.
+"""생성 파일을 만든다. 내용은 docs/ci.md의 "생성 파일"를 따른다.
 
     python scripts/generate.py            # wiki/domains/, index.md, log.md, action-items.md를 다시 쓴다
     python scripts/generate.py --dry-run  # 쓰지 않고 만들 수 있는지만 확인한다
-
-같은 입력이면 항상 같은 결과가 나와야 하므로 파일 내용만 읽는다. git 이력이나 오늘 날짜는 쓰지 않는다.
 """
 
 from __future__ import annotations

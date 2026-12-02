@@ -1,17 +1,8 @@
 #!/usr/bin/env bash
-# GGUK 작업 공간 준비. docs/plugin.md의 "작업 공간"을 따른다.
-#
-#   git clone https://github.com/JaesungLeee/gguk-wiki.git ~/gguk/gguk-wiki
-#   ~/gguk/gguk-wiki/scripts/setup-workspace.sh
-#
-# 작업 공간은 GGUK_HOME, 없으면 이 스크립트가 든 위키 clone의 상위 폴더다. 그 아래에 위키의
-# platform-repository.yml에 있는 코드 레포를 clone하고, 플러그인이 찾을 수 있도록 위치를 기록한다. Codex·Pi용 스킬을 ~/.agents/skills/에 링크한다.
-# 이미 있는 레포와 스킬은 건너뛰므로 여러 번 실행해도 된다.
-# Windows에서는 Git Bash에서 실행한다.
+# GGUK 작업 공간 준비. docs/workspace.md를 따른다.
 
 set -u
 
-# 위키 clone 안(<작업 공간>/gguk-wiki/scripts/)에서 실행되면 그 상위 폴더가 작업 공간이다.
 script_dir=$(cd "$(dirname "$0")" && pwd)
 wiki_dir=$(dirname "$script_dir")
 if [ "$(basename "$wiki_dir")" = gguk-wiki ]; then
@@ -24,9 +15,7 @@ if [ -n "${GGUK_HOME:-}" ] && [ "${GGUK_HOME%/}" != "$located" ]; then
 fi
 GGUK_HOME="${GGUK_HOME:-$located}"
 
-# 플러그인의 wiki-show.sh가 GGUK_HOME이 없을 때 이 파일에서 작업 공간을 읽는다.
 home_record="${XDG_CONFIG_HOME:-$HOME/.config}/gguk/home"
-# 코드 레포 목록. 레포 이름은 url의 마지막 부분이다. YAML 라이브러리 없이 `url:` 줄만 읽는다.
 repo_list="$wiki_dir/platform-repository.yml"
 
 case "$(uname -s)" in
@@ -108,8 +97,6 @@ else
   results+=("gguk-wiki: 없음 ($GGUK_HOME/gguk-wiki에 clone하세요)")
 fi
 
-# Codex·Pi 등 Agent Skills 사용자 폴더를 읽는 도구용 스킬. 위키 clone의 agents/skills/를 링크한다.
-# Windows Git Bash의 ln -s는 기본 설정에서 복사본을 만든다. 스킬 본문이 바뀌면 다시 실행한다.
 skills_src="$GGUK_HOME/gguk-wiki/agents/skills"
 skills_dest="$HOME/.agents/skills"
 if [ -d "$skills_src" ]; then
@@ -121,7 +108,6 @@ if [ -d "$skills_src" ]; then
       results+=("스킬 $name: 이미 있음")
       continue
     fi
-    # 이 스크립트가 만든 것(다른 작업 공간을 가리키는 링크, 표시가 있는 복사본)만 바꾼다.
     if [ -L "$dest" ]; then
       case "$(readlink "$dest")" in
         */gguk-wiki/agents/skills/"$name") ;;

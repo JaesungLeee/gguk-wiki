@@ -1,9 +1,7 @@
-# ingest PR과 기획서 갱신 PR이 열리면 팀 디스코드 채널에 카드로 알린다. docs/ingest.md의 "PR 알림"을 따른다.
+# ingest PR과 기획서 갱신 PR이 열리면 팀 디스코드 채널에 카드로 알린다. docs/ci.md의 "PR 알림"을 따른다.
 #
-# 웹훅 주소: secrets DISCORD_WEBHOOK_URL. 없으면 알리지 않고 넘어간다.
-# 레포 안 ingest/·proposal/ 브랜치의 PR만 알린다. fork PR에는 secrets가 전달되지 않는다.
-# 코드를 checkout하지 않고, PR 제목과 본문은 환경 변수로 넘겨 셸에 끼워 넣지 않는다.
-# 카드에는 PR 본문의 "## 요약" 절과 바뀐 파일 개수를 싣는다. 개수는 API로 읽고, 실패하면 빼고 보낸다.
+# fork PR에는 secrets가 전달되지 않는다.
+# PR 제목과 본문은 환경 변수로 넘겨 셸에 끼워 넣지 않는다.
 name: PR 알림
 
 on:
@@ -81,7 +79,6 @@ jobs:
               ;;
             *)
               label="📥 위키 ingest"; lead="새 ingest PR이 올라왔어요"; footer="gguk-wiki · 승인 없이 merge될 수 있어요"; color=3900150
-              # 결정은 1건 = 파일 1개, 미결과 액션 아이템은 원본 1건 = 파일 1개라 문서 수로 센다
               files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files" --paginate \
                 --jq '.[] | "\(.status)\t\(.filename)"' 2>/dev/null || true)
               counts=$(printf '%s\n' "$files" | awk -F '\t' '
@@ -108,7 +105,6 @@ jobs:
               ;;
           esac
 
-          # 카드 안의 글은 멘션되지 않으므로, 멘션은 content 맨 앞의 @here 하나뿐이다
           payload=$(jq -n \
             --arg content "@here ${lead}" \
             --arg author "$label" \

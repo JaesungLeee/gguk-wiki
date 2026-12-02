@@ -2,7 +2,7 @@
 
 GGUK 위키에 정보를 넣고(ingest), 조회하고(ask), 위키로 기획서를 만들고 갱신할 때(proposal) 따르는 규칙이다.
 
-- 위키에 넣을 때는 [`procedures/ingest.md`](procedures/ingest.md), 조회할 때는 [`procedures/ask.md`](procedures/ask.md), 기획서를 만들거나 갱신할 때는 [`procedures/proposal.md`](procedures/proposal.md)를 먼저 읽고 따른다. Claude Code의 ingest·ask·proposal 스킬은 이 파일들을 자동으로 주입하고, Codex·Pi의 `gguk-ingest`·`gguk-ask`·`gguk-proposal` 스킬은 처음에 명령으로 읽는다.
+- 위키에 넣을 때는 [`procedures/ingest.md`](procedures/ingest.md), 조회할 때는 [`procedures/ask.md`](procedures/ask.md), 기획서를 만들거나 갱신할 때는 [`procedures/proposal.md`](procedures/proposal.md)를 먼저 읽고 따른다.
 - 문서 형식과 상태 값의 의미는 [`templates/`](templates/), 도메인 목록은 [`domains.yml`](domains.yml), 팀원 목록은 [`people.yml`](people.yml), 코드 레포 목록은 [`platform-repository.yml`](platform-repository.yml), 규칙을 정한 이유는 [`docs/`](docs/README.md)에 있다. 설치와 사용 안내는 [`README.md`](README.md)에 있다.
 - 위키 본문과 업로더·질문자에게 보이는 안내·진행 문구는 한국어로 쓴다. 코드 용어(심볼명, 경로)는 영어 원문을 유지한다.
 - 레포는 작업 공간 폴더 아래에 있다. 위치는 환경 변수 `GGUK_HOME`, 설정 스크립트가 기록한 `~/.config/gguk/home`, `~/gguk` 순으로 정한다. 규칙 문서의 `~/gguk`는 이 경로를 뜻한다. 스킬은 이 경로를 규칙 출력 맨 위에 표시한다.
@@ -48,4 +48,12 @@ platform-repository.yml # 플랫폼별 코드 레포 목록
 | 실제 동작 | 코드 (각 레포의 default 브랜치) |
 
 서로 다르면 자동으로 고치지 않는다. 코드(API 명세 포함)를 읽은 조회 답변에서 위키와 코드가 다르면 불일치로 표시한다([답변 형식](procedures/ask.md#답변-형식)). Figma가 위키 결정과 다르면 어느 쪽도 맞추지 않고, 팀이 디자인 리뷰에서 정한 결과를 회의록이나 채팅으로 넣는다([운영 방향](docs/direction.md#흐름)).
+
+## 문서 고치기
+
+규칙·설계·안내 문서(`AGENTS.md`, `procedures/`, `templates/`, `docs/`, `README.md`, 스킬)를 고칠 때 따른다. 위키 내용(`raw/`, `wiki/`, `proposal/`)은 위 스킬별 규칙을 따른다.
+
+- 이미 적힌 내용은 새로 쓰지 않는다. 그 내용이 있는 곳을 고치고, 다른 곳에서는 링크로 가리킨다.
+- 같은 주제인데 두 곳의 내용이 다르면 어느 쪽도 고치기 전에 사용자에게 묻는다.
+- 이 파일은 200줄을 넘기지 않는다. 문서를 고칠 때만 필요한 세부 규칙은 [`.claude/rules/docs.md`](.claude/rules/docs.md)에 둔다. Claude Code는 그 문서를 읽을 때 자동으로 읽고, 다른 도구는 문서를 고치기 전에 읽는다.
 

@@ -24,13 +24,13 @@ PROPOSAL_FILE = "proposal/project-proposal.md"
 PROPOSAL_SOURCES = "proposal/sources.yml"
 PROPOSAL_REVISIONS = "proposal/revisions.md"
 
-# 스크립트가 만드는 파일. PR에서 추가하거나 고치면 안 된다.
+# 스크립트가 만드는 파일.
 GENERATED_FILES = ("wiki/index.md", "wiki/log.md", "wiki/action-items.md")
 GENERATED_DIRS = (DOMAIN_PAGES_DIR,)
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-# people.yml에 없는 사람 대신 쓰는 값. 목록 밖 사람의 이름은 위키에 남기지 않는다.
+# people.yml에 없는 사람 대신 쓰는 값.
 UNKNOWN_PERSON = "알 수 없음"
 # 팀원이 맡지만 누구인지 정해지지 않은 몫. `assignee`에만 쓴다.
 UNDECIDED_PERSON = "미정"
@@ -200,7 +200,6 @@ def split_items(body: str) -> ItemSplit:
 
     `nested`는 (바깥 항목, 안쪽 항목) ID 쌍이다. 템플릿 규칙대로 항목 제목부터 같은 수준이거나
     더 높은 수준의 다음 제목 전까지를 바깥 항목으로 보고, 그 안의 더 깊은 항목 제목을 모은다.
-    sdd-android는 이 규칙대로 나누므로 안쪽 항목을 바깥 항목의 일부로 본다.
     """
     items: dict[str, str] = {}
     duplicates: list[str] = []

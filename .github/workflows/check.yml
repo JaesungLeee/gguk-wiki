@@ -1,5 +1,4 @@
-# PR 형식 검사. 검사 항목은 docs/ingest.md의 "형식 검사는 PR에서 막는다"를 따른다.
-# secrets를 쓰지 않으므로 fork PR에서도 같은 검사가 돈다.
+# PR 형식 검사. 검사 항목은 docs/ci.md의 "형식 검사"를 따른다.
 name: 형식 검사
 
 on:
