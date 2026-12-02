@@ -2,7 +2,7 @@
 
 GGUK 프로젝트의 정책, 결정(플랫폼 공통 계약·기술 결정 포함), 회의록을 LLM이 관리하는 위키다. 팀원은 각자 PC의 Claude Code, Codex, Pi로 위키에 정보를 넣고(ingest), 위키와 코드 레포를 함께 조회하고(ask), 위키 결정으로 공용 기획서를 갱신한다(proposal).
 
-처음 쓸 때 [작업 공간을 준비](#작업-공간-준비)한다. Claude Code는 [플러그인을 설치](#플러그인-설치)하고, Codex와 Pi는 [작업 공간 준비만으로 스킬이 설치된다](#codex와-pi). 필요한 도구와 권한은 [필요 조건](docs/plugin.md#필요-조건)에 있다.
+처음 쓸 때 [작업 공간을 준비](#작업-공간-준비)한다. Claude Code는 [플러그인을 설치](#플러그인-설치)하고, Codex와 Pi는 [작업 공간 준비만으로 스킬이 설치된다](#codex와-pi). 필요한 도구와 권한은 [필요 조건](docs/workspace.md#필요-조건)에 있다.
 
 ## 작업 공간 준비
 
@@ -100,4 +100,5 @@ claude plugin update gguk-wiki@gguk
 | [`scripts/`](scripts/) | 생성 파일 만들기, 형식 검사, 작업 공간 설정 스크립트 |
 | [`plugin/`](plugin/) | Claude Code 플러그인(ingest, ask, proposal 스킬). 마켓플레이스 정의는 [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) |
 | [`agents/skills/`](agents/skills/) | Codex·Pi용 스킬(`gguk-ingest`, `gguk-ask`, `gguk-proposal`) |
-| [`docs/`](docs/README.md) | 설계 문서: 규칙을 정한 이유, 검토한 대안, 로드맵 |
+| [`docs/`](docs/README.md) | 설계 문서: 규칙을 정한 이유, 로드맵 |
+| [`.claude/rules/`](.claude/rules/) | 위키 레포에서 문서를 고칠 때 Claude Code가 읽는 규칙 |

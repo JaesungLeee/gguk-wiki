@@ -1,4 +1,4 @@
-"""위키 문서 형식 검사. 검사 항목은 docs/ingest.md의 "형식 검사는 PR에서 막는다"를 따른다.
+"""위키 문서 형식 검사. 검사 항목은 docs/ci.md의 "형식 검사"를 따른다.
 
     python scripts/check.py                  # 레포 전체 문서 검사
     python scripts/check.py --base origin/main  # PR 변경(raw/ 수정·삭제, 생성 파일 추가·수정)도 검사
@@ -26,7 +26,7 @@ DURABILITY = ("permanent", "temporal")
 PLATFORMS = ("server", "android", "ios", "design")
 ROLES = PLATFORMS + ("marketing",)
 KINDS = ("product", "tech")
-# platform-repository.yml의 url. 레포 이름(마지막 부분)이 작업 공간의 폴더 이름이 된다
+# platform-repository.yml의 url
 REPOSITORY_URL_RE = re.compile(r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
 ACTION_REQUIRED = ("source", "items")
@@ -45,7 +45,6 @@ GRADES = ("patch", "minor", "major")  # 작은 것부터
 OUTSIDE = "*"
 GOAL_RE = re.compile(rf"^\s*[-*]\s+\*\*\[({wikilib.ITEM_ID})\]", re.MULTILINE)
 COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
-# 본문은 현재 기준만 쓴다. 바뀐 내용은 개정 기록(proposal/revisions.md)이 맡는다
 STRIKE_RE = re.compile(r"~~(?=\S).+?~~|<(?:del|s|strike)\b[^>]*>", re.IGNORECASE)
 # 개정 기록의 버전 절 제목(`## 1.1.0 (2026-12-10)`)과 항목 줄(`- **[SCR-003] 초대** (수정, minor)`)
 REVISION_HEADING_RE = re.compile(r"^##\s+(.*)$")
@@ -141,14 +140,12 @@ class Checker:
     def __init__(self, root: Path):
         self.root = root
         self.errors: list[str] = []
-        # 경고는 merge를 막지 않는다. 기획서가 위키보다 뒤처진 것을 알린다
         self.warnings: list[str] = []
         self.files = wikilib.repo_files(root)
         self.domain_names = {d.name for d in wikilib.load_domains(root)}
         self.people = wikilib.load_people(root)
         self.person_names = {p.name for p in self.people}
         self.repositories = wikilib.load_repositories(root)
-        # `tech` 결정은 코드 레포가 있는 플랫폼 2개 이상에 걸친다. 하나뿐이면 그 레포에서 관리하는 플랫폼 내부 결정이다
         self.code_platforms = sorted({r.platform for r in self.repositories})
         # 결정 경로 → frontmatter. 대체 관계를 양쪽에서 맞춰 볼 때 쓴다.
         self.decisions: dict[str, dict] = {}
@@ -164,7 +161,7 @@ class Checker:
     # 공통 검사
 
     def present(self, where: str, data: dict, key: str) -> bool:
-        """필드가 있으면 값이 비어 있지 않은지 본다. 값이 없는 선택 필드는 줄을 빼야 한다."""
+        """필드가 있으면 값이 비어 있지 않은지 본다."""
         if key not in data:
             return False
         if data[key] is None or data[key] == "" or data[key] == []:
@@ -186,7 +183,7 @@ class Checker:
             self.error(where, f"`{key}`가 가리키는 파일 `{value}`가 없다")
 
     def decision_path(self, where: str, key: str, value) -> None:
-        """대체·해소 관계는 결정 문서만 가리킨다. 다른 파일을 가리키면 대신할 결정 없이 결정·미결이 도메인 페이지에서 빠진다."""
+        """대체·해소 관계는 결정 문서만 가리킨다."""
         if isinstance(value, str) and not (
             nfc(value).startswith(wikilib.DECISIONS_DIR + "/") and value.endswith(".md")
         ):
@@ -276,10 +273,7 @@ class Checker:
                 self.decision_path(rel, "superseded_by", data["superseded_by"])
 
     def check_supersede_links(self) -> None:
-        """대체 표시가 양쪽에서 짝이 맞는지 본다. 반만 처리하면 옛 결정이 유효한 것으로 남는다.
-
-        새 결정은 `supersedes`로 여러 결정을 대체할 수 있지만, 이전 결정은 `superseded_by`로 한 결정만 가리킨다.
-        """
+        """대체 표시가 양쪽에서 짝이 맞는지 본다."""
         for rel, data in self.decisions.items():
             status = data.get("status")
             new = data.get("superseded_by")
@@ -296,7 +290,7 @@ class Checker:
                         self.error(rel, f"이 결정이 대체한 `{old}`의 `superseded_by`가 이 결정을 가리키지 않는다")
 
     def check_supersede_cycles(self) -> None:
-        """대체가 돌면 짝이 맞아도 사슬에 `decided` 결정이 없어 그 주제가 도메인 페이지에서 사라진다."""
+        """대체 관계가 순환하지 않는지 본다."""
         reported: set[str] = set()
         for start in self.decisions:
             chain: list[str] = []
@@ -348,7 +342,7 @@ class Checker:
                 self.error(where, "`due`는 YYYY-MM-DD 날짜여야 한다")
 
     def assignee(self, where: str, value) -> None:
-        """담당자는 맡은 사람 목록이다. 목록 밖 사람은 이름 대신 "알 수 없음", 정해지지 않은 몫은 "미정"으로 쓴다."""
+        """담당자는 맡은 사람 목록이다."""
         if not isinstance(value, list) or not value:
             self.error(where, f"`assignee`는 1명 이상인 목록이어야 한다. 정해지지 않았으면 `[{wikilib.UNDECIDED_PERSON}]`으로 쓴다")
             return
@@ -542,10 +536,7 @@ class Checker:
         return version
 
     def check_proposal_revisions(self, rel: str, revisions) -> None:
-        """개정 기록 파일이 frontmatter의 개정 기록과 같은지 본다. 최신 버전이 위에 있다.
-
-        frontmatter는 sdd-android가 읽는 등급이고, 이 파일은 사람이 읽는 변경 설명이다.
-        """
+        """개정 기록 파일이 frontmatter의 개정 기록과 같은지 본다. 최신 버전이 위에 있다."""
         if not isinstance(revisions, list) or not all(isinstance(r, dict) for r in revisions):
             return  # frontmatter 오류는 check_proposal_meta가 낸다
         sections = split_revision_sections((self.root / rel).read_text(encoding="utf-8"))
@@ -640,7 +631,7 @@ class Checker:
         return [i for i in items if isinstance(i, dict) and i.get("kind") == "product" and i.get("status") == "open"]
 
     def check_proposal_lag(self, rel: str, cited: set[str]) -> None:
-        """대응표에 없는 유효한 기획 결정과 열린 기획 미결을 경고한다. ingest PR을 막지 않는다."""
+        """대응표에 없는 유효한 기획 결정과 열린 기획 미결을 경고한다."""
         for path, data in sorted(self.decisions.items()):
             if data.get("status") == "decided" and data.get("kind") == "product" and path not in cited:
                 self.warning(rel, f"기획서에 반영하지 않은 결정 `{path}`가 있다. proposal로 기획서를 갱신한다")
@@ -679,10 +670,7 @@ class Checker:
                 self.check_revision_log_frozen(base, rel)
 
     def check_proposal_revision(self, base: str, rel: str) -> None:
-        """본문이 바뀌면 개정 기록이 하나 늘고, 바뀐 항목마다 등급이 있어야 한다. 손으로 고친 기획서를 막는다.
-
-        sdd-android가 해시로 잡는 "미기록 변경"을 위키에서는 base와 비교해 잡는다.
-        """
+        """본문이 바뀌면 개정 기록이 하나 늘고, 바뀐 항목마다 등급이 있어야 한다. 손으로 고친 기획서를 막는다."""
         old = subprocess.run(
             ["git", "-C", str(self.root), "show", f"{base}:{rel}"], capture_output=True,
         )
@@ -759,7 +747,7 @@ class Checker:
             self.error(rel, "기존 버전 절을 고쳤다. 개정 기록은 새 버전 절만 맨 위에 더한다")
 
     def check_note(self, rel: str, path: Path) -> None:
-        """새로 추가한 채팅 원본에 말한 사람이 있는지 본다. 기존 원본은 고칠 수 없으므로 검사하지 않는다."""
+        """새로 추가한 채팅 원본에 말한 사람이 있는지 본다."""
         data = self.load(rel, path)
         if data is None:
             return
@@ -771,7 +759,7 @@ class Checker:
 
 
     def check_new_action_items(self, rel: str, path: Path) -> None:
-        """새로 추가하거나 고친 액션 아이템의 담당자를 본다. 이 규칙 전에 들어간 파일은 형식이 달라 PR에서 바뀌지 않으면 검사하지 않고, 고치면 모든 항목을 새 형식으로 본다.
+        """새로 추가하거나 고친 액션 아이템의 담당자를 본다.
 
         frontmatter와 항목 형식 오류는 check_docs가 이미 내므로 여기서는 담당자만 본다.
         """

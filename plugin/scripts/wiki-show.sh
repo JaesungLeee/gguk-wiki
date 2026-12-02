@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # GGUK 위키 규칙 파일을 위키 clone의 default 브랜치(origin/HEAD)에서 읽어 출력한다.
 # ingest·ask·proposal 스킬이 SKILL.md의 !`...` 주입으로 부르고, Codex·Pi용 스킬(agents/skills/)은 명령으로 부른다.
-# docs/plugin.md의 "구성"을 따른다.
+# docs/plugin.md의 "규칙 주입"을 따른다.
 #
 #   wiki-show.sh AGENTS.md procedures/ask.md
-#
-# 읽지 못해도 안내를 출력하고 0으로 끝낸다. 0이 아니면 Claude Code가 스킬 호출을 중단해 안내가 전달되지 않는다.
 
 set -u
 
-# 작업 공간: GGUK_HOME 환경 변수, 설정 스크립트(setup-workspace.sh)가 기록한 위치, ~/gguk 순으로 정한다.
 home_record="${XDG_CONFIG_HOME:-$HOME/.config}/gguk/home"
 if [ -z "${GGUK_HOME:-}" ] && [ -f "$home_record" ]; then
   IFS= read -r GGUK_HOME < "$home_record"
@@ -27,7 +24,7 @@ case "$shown" in
   *) cmd_path="$shown" ;;
 esac
 
-# 규칙을 읽지 못했을 때. 스킬 본문은 이 첫 줄을 보면 안내만 전하고 멈추라고 지시한다.
+# 규칙을 읽지 못했을 때.
 fail() {
   echo "[GGUK 위키 규칙을 읽지 못함]"
   echo
@@ -49,7 +46,6 @@ if [ ! -d "$wiki/.git" ]; then
 다른 폴더에 두려면 위 두 명령의 경로를 그 폴더로 바꿔 실행합니다. 설정 스크립트가 위치를 기록하므로 따로 설정할 것은 없습니다."
 fi
 
-# 최신 규칙을 읽기 위해 먼저 fetch한다. 오프라인이면 마지막으로 받은 상태를 읽는다.
 # 전송이 5초 동안 초당 1KB 아래로 떨어지면 멈춘다.
 if git -C "$wiki" -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=5 fetch --quiet origin 2>/dev/null; then
   fetched="방금 fetch함"
