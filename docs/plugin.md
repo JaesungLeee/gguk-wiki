@@ -1,6 +1,6 @@
 # Claude Code 플러그인
 
-팀원은 Claude Code 플러그인 `gguk-wiki` 하나로 위키 넣기, 위키 조회, 다른 레포 조회, 기획서 갱신을 쓴다. 설치 방법은 [README.md 플러그인 설치](../README.md#플러그인-설치)에 있다. Codex·Pi는 [다른 LLM 도구](other-tools.md)를 따른다.
+팀원은 Claude Code 플러그인 `gguk-wiki` 하나로 위키 넣기, 위키 조회, 다른 레포 조회, 기획서 갱신, 위키 점검을 쓴다. 설치 방법은 [README.md 플러그인 설치](../README.md#플러그인-설치)에 있다. Codex·Pi는 [다른 LLM 도구](other-tools.md)를 따른다.
 
 ## 구성
 
@@ -9,6 +9,7 @@
 | `ingest` | 위키에 정보 넣기 | [procedures/ingest.md](../procedures/ingest.md) | [ingest](ingest.md) |
 | `ask` | 위키와 코드 레포 조회 | [procedures/ask.md](../procedures/ask.md) | [조회](retrieval.md) |
 | `proposal` | 위키 결정으로 기획서 만들기와 갱신 | [procedures/proposal.md](../procedures/proposal.md) | [기획서](proposal.md) |
+| `doctor` | 위키 점검 이슈 열기와 판정 기록 | [procedures/doctor.md](../procedures/doctor.md) | [위키 점검](doctor.md) |
 
 - `ask` 스킬 설명에 "GGUK의 정책, 결정, 다른 플랫폼 구현을 물을 때" 같은 사용 조건을 적어, 명령을 치지 않아도 Claude가 필요할 때 부른다.
 - 훅과 자체 MCP 서버는 넣지 않는다 ([1단계 범위](README.md#1단계-범위)).
@@ -23,6 +24,7 @@
 | `ask` | `AGENTS.md`, `procedures/ask.md`, `platform-repository.yml` |
 | `ingest` | `AGENTS.md`, `procedures/ingest.md`, `domains.yml`, `people.yml`, `platform-repository.yml`, `templates/` 4개(결정, 액션 아이템, 미결, 채팅 원본) |
 | `proposal` | `AGENTS.md`, `procedures/proposal.md`, `domains.yml`, `templates/` 3개(기획서, 대응표, 개정 기록) |
+| `doctor` | `AGENTS.md`, `procedures/doctor.md`, `domains.yml`, `people.yml`, `templates/diagnoses.yml` |
 
 예: [`plugin/skills/ask/SKILL.md`](../plugin/skills/ask/SKILL.md)
 
@@ -39,6 +41,7 @@
 - ask는 `domains.yml`을 주입하지 않는다. 조회가 처음 읽는 `wiki/index.md`에 도메인 이름과 범위가 있다.
 - ask와 ingest는 `platform-repository.yml`을 주입한다. 코드 조회와 용어집 반영에서 레포를 찾는다. 규칙에 레포 이름을 적지 않아 목록 없이는 레포를 찾지 못한다. proposal은 코드 레포를 읽지 않는다.
 - proposal은 `people.yml`을 주입하지 않는다. 기획서에 사람 이름을 쓰지 않는다.
+- doctor는 `people.yml`을 주입한다. 판정한 사람을 GitHub 아이디로 찾는다. 결정, 미결, 원본은 규칙대로 읽어 주입하지 않는다. 범위에 따라 읽는 양이 크게 다르다.
 - 상황에 맞는 파일만 LLM이 골라 읽게 하지 않는다. 읽지 않고 넘어가면 규칙이 빠지고, STT 공유 URL 공개처럼 되돌릴 수 없는 실수가 생긴다.
 
 **규칙을 두지 않는 곳**
@@ -56,9 +59,10 @@
 | `ask` | 주입 스크립트, `git -C <레포>`의 `fetch`, `remote set-head`, `grep`, `show`, `log`, `rev-parse`, `ls-tree` | 조회 한 번에 여러 번 허락을 묻지 않게 한다. `checkout`, `push` 같은 쓰기 명령은 허용하지 않는다 |
 | `ingest` | 주입 스크립트, 노션 MCP의 `notion-search`, `notion-fetch` | 노션을 읽기만 한다 |
 | `proposal` | 주입 스크립트 | — |
+| `doctor` | 주입 스크립트, `ask`와 같은 읽기 `git` 명령, `gh issue list`, `gh issue view` | 점검 한 번에 결정과 원본을 많이 읽는다. 이슈를 읽기만 한다 |
 
 - 주입 스크립트는 허용하지 않으면 스킬 호출이 중단된다.
-- ingest와 proposal의 브랜치 생성, 커밋, `gh pr create`는 허용하지 않는다. 실행한 사람이 매번 확인한다.
+- ingest, proposal, doctor의 브랜치 생성, 커밋, `gh pr create`와 doctor의 `gh issue create`, `gh issue edit`는 허용하지 않는다. 실행한 사람이 매번 확인한다.
 
 ## 설치와 배포
 
