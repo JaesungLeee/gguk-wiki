@@ -76,7 +76,7 @@ GGUK 프로젝트의 도메인 지식, 의사결정, 회의록, 기획서를 LLM
 
 [GitHub] gguk-wiki (public)
   ├─ ruleset: PR 필수(승인 0명), 형식 검사 통과 필수
-  └─ Actions: PR 형식 검사 / merge 후 wiki/domains/·index.md·log.md·action-items.md 재생성 (GitHub App)
+  └─ Actions: PR 형식 검사 / ingest PR 디스코드 알림 / merge 후 wiki/domains/·index.md·log.md·action-items.md 재생성 (GitHub App)
 ```
 
 ## 로드맵
