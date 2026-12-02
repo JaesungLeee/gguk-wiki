@@ -1,8 +1,8 @@
 # GGUK 위키 운영 규칙
 
-GGUK 위키에 정보를 넣고(ingest), 조회하고(ask), 위키로 기획서를 만들고 갱신할 때(proposal) 따르는 규칙이다.
+GGUK 위키에 정보를 넣고(ingest), 조회하고(ask), 위키로 기획서를 만들고 갱신하고(proposal), 위키를 점검할 때(doctor) 따르는 규칙이다.
 
-- 위키에 넣을 때는 [`procedures/ingest.md`](procedures/ingest.md), 조회할 때는 [`procedures/ask.md`](procedures/ask.md), 기획서를 만들거나 갱신할 때는 [`procedures/proposal.md`](procedures/proposal.md)를 먼저 읽고 따른다.
+- 위키에 넣을 때는 [`procedures/ingest.md`](procedures/ingest.md), 조회할 때는 [`procedures/ask.md`](procedures/ask.md), 기획서를 만들거나 갱신할 때는 [`procedures/proposal.md`](procedures/proposal.md), 위키를 점검하거나 점검 판정을 기록할 때는 [`procedures/doctor.md`](procedures/doctor.md)를 먼저 읽고 따른다.
 - 문서 형식과 상태 값의 의미는 [`templates/`](templates/), 도메인 목록은 [`domains.yml`](domains.yml), 팀원 목록은 [`people.yml`](people.yml), 코드 레포 목록은 [`platform-repository.yml`](platform-repository.yml), 규칙을 정한 이유는 [`docs/`](docs/README.md)에 있다. 설치와 사용 안내는 [`README.md`](README.md)에 있다.
 - 위키 본문과 업로더·질문자에게 보이는 안내·진행 문구는 한국어로 쓴다. 코드 용어(심볼명, 경로)는 영어 원문을 유지한다.
 - 레포는 작업 공간 폴더 아래에 있다. 위치는 환경 변수 `GGUK_HOME`, 설정 스크립트가 기록한 `~/.config/gguk/home`, `~/gguk` 순으로 정한다. 규칙 문서의 `~/gguk`는 이 경로를 뜻한다. 스킬은 이 경로를 규칙 출력 맨 위에 표시한다.
@@ -19,6 +19,7 @@ wiki/
 ├── action-items/       # 원본 1건의 액션 아이템 = 파일 1개
 ├── open-questions/     # 원본 1건의 미결 사항 = 파일 1개
 ├── glossary.md         # 용어집
+├── diagnoses.yml       # 위키 점검 판정 기록. doctor 규칙으로만 고친다
 ├── domains/            # 자동 생성. 도메인별 결정·미결 목록
 ├── index.md            # 자동 생성. 도메인 목차
 ├── log.md              # 자동 생성. 결정 시간순 목록
@@ -27,7 +28,7 @@ proposal/               # 위키에서 뽑은 공용 기획서. proposal 규칙�
 ├── project-proposal.md # 기획서
 ├── sources.yml         # 기획서 항목과 근거 결정의 대응표
 └── revisions.md        # 버전별로 무엇이 바뀌었는지 적은 개정 기록
-procedures/             # 스킬별 규칙 (ingest, ask, proposal)
+procedures/             # 스킬별 규칙 (ingest, ask, proposal, doctor)
 templates/              # 문서 형식
 domains.yml             # 도메인 목록
 people.yml              # 팀원 목록
