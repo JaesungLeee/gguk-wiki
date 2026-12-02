@@ -1,0 +1,35 @@
+# docs/ci.md의 "기획서 버전 태그"를 따른다.
+name: 기획서 버전 태그
+
+on:
+  push:
+    branches: [main]
+    paths: [proposal/project-proposal.md]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tag-proposal
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 태그
+        run: |
+          version=$(awk 'NR==1 && /^---$/ {f=1; next} f && /^---$/ {exit} f && /^version:/ {print $2; exit}' proposal/project-proposal.md)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "frontmatter의 version을 읽지 못했다: '$version'"
+            exit 1
+          fi
+          tag="proposal-v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag 태그가 이미 있다"
+            exit 0
+          fi
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
