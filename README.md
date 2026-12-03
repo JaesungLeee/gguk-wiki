@@ -19,7 +19,7 @@ GGUK 프로젝트의 정책, 결정(플랫폼 공통 계약·기술 결정 포�
 처음에 한 번 실행한다. Windows에서는 Git Bash에서 실행한다.
 
 ```bash
-git clone https://github.com/JaesungLeee/gguk-wiki.git ~/gguk/gguk-wiki
+git clone https://github.com/team-gguk/gguk-wiki.git ~/gguk/gguk-wiki
 ~/gguk/gguk-wiki/scripts/setup-workspace.sh
 ```
 
@@ -36,7 +36,7 @@ git clone https://github.com/JaesungLeee/gguk-wiki.git ~/gguk/gguk-wiki
 
 ```bash
 export CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1
-claude plugin install gguk-wiki --marketplace JaesungLeee/gguk-wiki --scope user
+claude plugin install gguk-wiki --marketplace team-gguk/gguk-wiki --scope user
 ```
 
 - `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1`은 GitHub SSH 키가 없는 사람에게 필요하다. 없으면 플러그인 업데이트가 실패하므로 셸 설정 파일(`~/.zshrc`, `~/.bashrc`)에도 넣는다. Windows에서 PowerShell로 Claude Code를 실행하면 `setx CLAUDE_CODE_PLUGIN_PREFER_HTTPS 1`로 설정한다.

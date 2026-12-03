@@ -10,7 +10,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 | --- | --- |
 | 참여 인력 | 12명: 디자이너 2, 백엔드 4, Android 3, iOS 3 ([`people.yml`](../people.yml)) |
 | 코드 저장소 | 서버, Android, iOS 3개. 모두 public ([`platform-repository.yml`](../platform-repository.yml)) |
-| 위키 저장소 | `JaesungLeee/gguk-wiki`. public ([공개 범위](public-scope.md)) |
+| 위키 저장소 | `team-gguk/gguk-wiki`. public ([공개 범위](public-scope.md)) |
 | 기획서 | 위키에서 뽑는 공용 기획서 하나. 따로 기획자는 없다 ([기획서](proposal.md)) |
 | 디자인 | Figma. 위키에는 디자인 결정만 둔다 ([진실의 기준](data-model.md#진실의-기준)) |
 | 협업 채널 | 디스코드. ingest·기획서 PR과 위키 점검 이슈가 열리면 알림만 보낸다 ([PR 알림](ci.md#pr-알림), [위키 점검](ci.md#위키-점검)) |
