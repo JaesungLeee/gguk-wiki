@@ -42,7 +42,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
     └─ ask 스킬      ──▶ ~/gguk/ 로컬 clone을 default 브랜치 기준으로 읽기
                            ├─ gguk-wiki/
                            ├─ Team-MINO-Node/
-                           ├─ Team-MINO-Android/
+                           ├─ gguk-android/
                            └─ Team-MINO-iOS/
 
 [Claude Code 루틴] 매주 월요일 doctor 점검 (관리자 구독) ──▶ 위키 점검 이슈 ──▶ [GitHub] gguk-wiki

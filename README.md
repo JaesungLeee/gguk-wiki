@@ -12,7 +12,7 @@ GGUK 프로젝트의 정책, 결정(플랫폼 공통 계약·기술 결정 포�
 ~/gguk/                  # 작업 공간. 다른 폴더에 둘 수 있다
 ├── gguk-wiki/
 ├── Team-MINO-Node/
-├── Team-MINO-Android/
+├── gguk-android/
 └── Team-MINO-iOS/
 ```
 

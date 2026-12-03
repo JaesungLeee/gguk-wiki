@@ -33,7 +33,7 @@
 | 할 일 | 메모 |
 | --- | --- |
 | 코드 레포 3곳의 `.claude/settings.json`에 플러그인을 등록한다 | 위키 레포에는 등록했다 ([설치와 배포](plugin.md#설치와-배포)) |
-| 코드 레포가 `team-gguk`으로 옮겨지면 `platform-repository.yml`의 `url`을 고친다 | Android는 이재성, 서버·iOS는 각 담당자가 옮긴다. 레포 이름이 바뀌면 작업 공간 폴더 이름도 바뀐다 ([작업 공간](workspace.md)) |
+| 서버·iOS 레포가 `team-gguk`으로 옮겨지면 `platform-repository.yml`의 `url`을 고친다 | 각 담당자가 옮긴다. Android는 `gguk-android`로 옮겼다. 레포 이름이 바뀌면 작업 공간 폴더 이름도 바뀐다 ([작업 공간](workspace.md)) |
 
 **확인**
 

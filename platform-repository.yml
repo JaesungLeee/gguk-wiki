@@ -3,6 +3,6 @@
 - platform: server
   url: https://github.com/mash-up-kr/Team-MINO-Node
 - platform: android
-  url: https://github.com/mash-up-kr/Team-MINO-Android
+  url: https://github.com/team-gguk/gguk-android
 - platform: ios
   url: https://github.com/mash-up-kr/Team-MINO-iOS
