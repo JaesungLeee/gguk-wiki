@@ -33,7 +33,7 @@
 | 할 일 | 메모 |
 | --- | --- |
 | 코드 레포 3곳의 `.claude/settings.json`에 플러그인을 등록한다 | 위키 레포에는 등록했다 ([설치와 배포](plugin.md#설치와-배포)) |
-| 팀원을 위키 레포 협업자(write)로 초대한다 | ruleset 없이 초대하면 main에 바로 푸시할 수 있어 ruleset 뒤로 미뤘다. ruleset은 걸었다 ([main 보호](ci.md#main-보호)) |
+| 코드 레포가 `team-gguk`으로 옮겨지면 `platform-repository.yml`의 `url`을 고친다 | Android는 이재성, 서버·iOS는 각 담당자가 옮긴다. 레포 이름이 바뀌면 작업 공간 폴더 이름도 바뀐다 ([작업 공간](workspace.md)) |
 
 **확인**
 
