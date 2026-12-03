@@ -11,7 +11,7 @@ allowed-tools:
   - Bash(git -C * show *)
   - Bash(git -C * log *)
   - Bash(git -C * ls-tree *)
-  - Bash(gh issue list *)
+  - Bash(gh api -X GET *)
   - Bash(gh issue view *)
 ---
 아래는 GGUK 위키 default 브랜치의 공통 규칙(`AGENTS.md`), 위키 점검 규칙(`procedures/doctor.md`), 도메인 목록(`domains.yml`), 팀원 목록(`people.yml`), 판정 기록 형식(`templates/diagnoses.yml`)이다. 이 규칙을 따라 위키를 점검하거나 판정을 기록한다.
