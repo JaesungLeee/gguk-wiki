@@ -2,7 +2,7 @@
   "name": "gguk",
   "description": "GGUK 팀 위키 플러그인",
   "owner": {
-    "name": "JaesungLeee"
+    "name": "team-gguk"
   },
   "plugins": [
     {

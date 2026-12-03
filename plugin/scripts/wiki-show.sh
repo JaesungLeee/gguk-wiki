@@ -40,7 +40,7 @@ fi
 if [ ! -d "$wiki/.git" ]; then
   fail "위키 clone이 없습니다: $shown" "작업 공간을 준비한 뒤 다시 실행하세요. Windows에서는 Git Bash에서 실행합니다.
 
-    git clone https://github.com/JaesungLeee/gguk-wiki.git $cmd_path
+    git clone https://github.com/team-gguk/gguk-wiki.git $cmd_path
     $cmd_path/scripts/setup-workspace.sh
 
 다른 폴더에 두려면 위 두 명령의 경로를 그 폴더로 바꿔 실행합니다. 설정 스크립트가 위치를 기록하므로 따로 설정할 것은 없습니다."

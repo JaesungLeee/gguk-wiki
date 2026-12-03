@@ -144,5 +144,5 @@ revisions:                    # 개정 기록(등급). 끝에만 더하고 기�
     결정별 출처는 proposal/sources.yml이 맡는다. 여기에는 위키 레포와 결정에 나온 Figma 링크만 둔다.
 -->
 
-- **위키**: https://github.com/JaesungLeee/gguk-wiki
+- **위키**: https://github.com/team-gguk/gguk-wiki
 - **디자인**: [Figma 파일 이름과 URL]

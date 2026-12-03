@@ -1,7 +1,7 @@
 {
   "extraKnownMarketplaces": {
     "gguk": {
-      "source": { "source": "github", "repo": "JaesungLeee/gguk-wiki" },
+      "source": { "source": "github", "repo": "team-gguk/gguk-wiki" },
       "autoUpdate": true
     }
   },
