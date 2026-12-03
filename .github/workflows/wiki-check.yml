@@ -148,7 +148,17 @@ jobs:
           printf '%s\n' "$ISSUE_BODY" > issue.md
           card=$(python scripts/report.py card --body issue.md)
           if [ "$(jq .new <<<"$card")" -eq 0 ]; then
-            echo "새로 나온 발견이 없어 알리지 않는다"
+            # 남은 항목만 있거나 자동 실행의 발견 없음 이슈면 멘션 없이 한 줄로 알린다
+            payload=$(jq -n \
+              --argjson card "$card" \
+              --arg number "$ISSUE_NUMBER" \
+              --arg url "$ISSUE_URL" '
+              {
+                content: ("🩺 위키 내용 점검 [#\($number)](<\($url)>) · 새 발견 없음"
+                  + (if $card.remaining > 0 then " · 남은 항목 \($card.remaining)건" else "" end)),
+                allowed_mentions: {parse: []}
+              }')
+            curl -fsS -X POST -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
             exit 0
           fi
           payload=$(jq -n \

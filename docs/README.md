@@ -18,7 +18,7 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
 
 ## 1단계 범위
 
-서버, 봇, 자체 MCP 서버, API 키 없이 각자 PC의 LLM 도구로 운영한다. 노션처럼 외부 서비스가 제공하는 MCP는 쓸 수 있다.
+서버, 봇, 자체 MCP 서버, API 키 없이 각자 PC의 LLM 도구로 운영한다. 노션처럼 외부 서비스가 제공하는 MCP는 쓸 수 있다. doctor 주간 점검만 관리자 구독의 Claude Code 루틴(클라우드)으로 돈다 ([주간 자동 실행](doctor.md#주간-자동-실행)).
 
 | 할 수 있는 일 | 스킬 | 설명 |
 | --- | --- | --- |
@@ -44,6 +44,8 @@ GGUK 프로젝트의 기획, 의사결정, 회의록을 LLM이 관리하는 위�
                            ├─ Team-MINO-Node/
                            ├─ Team-MINO-Android/
                            └─ Team-MINO-iOS/
+
+[Claude Code 루틴] 매주 월요일 doctor 점검 (관리자 구독) ──▶ 위키 점검 이슈 ──▶ [GitHub] gguk-wiki
 
 [GitHub] gguk-wiki (public)
   ├─ ruleset: PR 필수(승인 0명), 형식 검사 통과 필수

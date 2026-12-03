@@ -59,10 +59,10 @@
 | `ask` | 주입 스크립트, `git -C <레포>`의 `fetch`, `remote set-head`, `grep`, `show`, `log`, `rev-parse`, `ls-tree` | 조회 한 번에 여러 번 허락을 묻지 않게 한다. `checkout`, `push` 같은 쓰기 명령은 허용하지 않는다 |
 | `ingest` | 주입 스크립트, 노션 MCP의 `notion-search`, `notion-fetch` | 노션을 읽기만 한다 |
 | `proposal` | 주입 스크립트 | — |
-| `doctor` | 주입 스크립트, `ask`와 같은 읽기 `git` 명령, `gh issue list`, `gh issue view` | 점검 한 번에 결정과 원본을 많이 읽는다. 이슈를 읽기만 한다 |
+| `doctor` | 주입 스크립트, `ask`와 같은 읽기 `git` 명령, `gh api -X GET`, `gh issue view` | 점검 한 번에 결정과 원본을 많이 읽는다. 이슈를 읽기만 한다. `gh api`는 `-X GET`으로 시작할 때만 허용해 이슈를 여는 호출은 묻는다 |
 
 - 주입 스크립트는 허용하지 않으면 스킬 호출이 중단된다.
-- ingest, proposal, doctor의 브랜치 생성, 커밋, `gh pr create`와 doctor의 `gh issue create`, `gh issue edit`는 허용하지 않는다. 실행한 사람이 매번 확인한다.
+- ingest, proposal, doctor의 브랜치 생성, 커밋, `gh pr create`와 doctor의 이슈 열기·닫기(`gh api`), `gh issue edit`는 허용하지 않는다. 실행한 사람이 매번 확인한다.
 
 ## 설치와 배포
 
