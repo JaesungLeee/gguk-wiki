@@ -1157,6 +1157,17 @@ class ReportTest(RepoTestCase):
         self.assertEqual(lines[-1], "외 3건")
         self.assertNotIn("key:", card["description"])
 
+    def test_handling_footer(self):
+        footer = report.handling(REPO, self.URL + "/")
+        self.assertTrue(footer.startswith("## 처리\n"), footer)
+        self.assertIn(f"]({self.URL}/blob/HEAD/docs/doctor.md#", footer)
+        self.assertNotIn("<레포 주소>", footer)
+        findings = report.Report(self.repo.root, self.URL, self.TODAY).findings()
+        body = report.build(findings, None, footer)
+        self.assertTrue(body.endswith(footer.rstrip("\n") + "\n"))
+        self.assertEqual(report.card(body)["new"], 4)
+        self.assertEqual(report.build([], None, footer), "")
+
     def test_card_without_new(self):
         findings = report.Report(self.repo.root, self.URL, self.TODAY).findings()
         body = report.build(findings, report.build(findings, None))

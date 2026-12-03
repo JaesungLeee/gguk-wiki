@@ -28,6 +28,9 @@ KEY_RE = re.compile(r"<!--\s*key:\s*(.+?)\s*-->")
 ITEM_RE = re.compile(r"^- \[[ xX]\] \*\*\[(.+?)\]\*\*\s+(.*)$")
 LINK_RE = re.compile(r"\[((?:\\.|[^\]\\])*)\]\([^)]*\)")
 SECTION_RE = re.compile(r"^## (.+)$")
+# procedures/doctor.md 「이슈 형식」의 `## 처리` 문구
+HANDLING_RE = re.compile(r"^```markdown\n(## 처리\n.*?)^```", re.MULTILINE | re.DOTALL)
+HANDLING_FILE = "procedures/doctor.md"
 
 
 @dataclass(frozen=True)
@@ -132,7 +135,15 @@ class Report:
         return sorted(self.stale() + self.overdue(), key=lambda f: (order.index(f.check), f.key))
 
 
-def build(findings: list[Finding], previous: str | None) -> str:
+def handling(root: Path, repo_url: str) -> str:
+    """이슈 끝에 두는 `## 처리` 절. 문구를 규칙 문서 한 곳에만 두려고 거기서 읽는다."""
+    m = HANDLING_RE.search((root / HANDLING_FILE).read_text(encoding="utf-8"))
+    if not m:
+        raise FormatError(f"{HANDLING_FILE}에 `## 처리` 문구가 없다")
+    return m.group(1).replace("<레포 주소>", repo_url.rstrip("/"))
+
+
+def build(findings: list[Finding], previous: str | None, footer: str = "") -> str:
     """이슈 본문. 발견이 없으면 빈 문자열이다. 형식은 procedures/doctor.md의 「이슈 형식」을 따른다."""
     if not findings:
         return ""
@@ -147,6 +158,8 @@ def build(findings: list[Finding], previous: str | None) -> str:
         if group:
             lines += ["", f"## {title}", ""]
             lines += [f"- [ ] **[{KINDS[f.check]}]** {f.text} <!-- key: {f.key} -->" for f in group]
+    if footer:
+        lines += ["", footer.rstrip("\n")]
     return "\n".join(lines) + "\n"
 
 
@@ -195,13 +208,15 @@ def main() -> int:
     if args.command == "card":
         print(json.dumps(card(args.body.read_text(encoding="utf-8")), ensure_ascii=False))
         return 0
+    root = args.root.resolve()
     try:
-        report = Report(args.root.resolve(), args.repo_url, args.today)
+        report = Report(root, args.repo_url, args.today)
+        footer = handling(root, args.repo_url)
     except FormatError as e:
-        print(f"error: {wikilib.DIAGNOSES_FILE}: {e}", file=sys.stderr)
+        print(f"error: {e}", file=sys.stderr)
         return 1
     previous = args.previous.read_text(encoding="utf-8") if args.previous else None
-    args.out.write_text(build(report.findings(), previous), encoding="utf-8")
+    args.out.write_text(build(report.findings(), previous, footer), encoding="utf-8")
     return 0
 
 

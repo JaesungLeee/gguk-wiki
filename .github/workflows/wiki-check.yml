@@ -89,7 +89,8 @@ jobs:
               --argjson card "$card" \
               --arg title "$ISSUE_TITLE" \
               --arg url "$ISSUE_URL" \
-              --arg sha "${GITHUB_SHA::7}" '
+              --arg sha "${GITHUB_SHA::7}" \
+              --arg number "${ISSUE_URL##*/}" '
               {
                 content: "@here 위키 점검에서 새로 확인할 항목이 나왔어요",
                 allowed_mentions: {parse: ["everyone"]},
@@ -101,9 +102,10 @@ jobs:
                   description: ($card.description | if length > 4000 then .[0:3999] + "…" else . end),
                   fields: [
                     {name: "점검", value: "주간 자동", inline: true},
-                    {name: "기준", value: ("`main@" + $sha + "`"), inline: true}
+                    {name: "기준", value: ("`main@" + $sha + "`"), inline: true},
+                    {name: "처리", value: ("화요일 회의에서 함께 봐요 · 고칠 것은 ingest · 지금도 맞으면 `doctor #" + $number + "`")}
                   ],
-                  footer: {text: "gguk-wiki · 판정은 이슈에서, 고치기는 ingest로"}
+                  footer: {text: "gguk-wiki"}
                 }]
               }')
           else
@@ -113,7 +115,7 @@ jobs:
               --arg number "${ISSUE_URL##*/}" \
               --arg url "$ISSUE_URL" '
               {
-                content: "🔍 위키 점검 [#\($number)](<\($url)>) · 새 발견 없음 · 남은 항목 \($card.remaining)건",
+                content: "🔍 위키 점검 [#\($number)](<\($url)>) · 새 발견 없음 · 남은 항목 \($card.remaining)건 · 판정: `doctor #\($number)`",
                 allowed_mentions: {parse: []}
               }')
           fi
@@ -155,7 +157,7 @@ jobs:
               --arg url "$ISSUE_URL" '
               {
                 content: ("🩺 위키 내용 점검 [#\($number)](<\($url)>) · 새 발견 없음"
-                  + (if $card.remaining > 0 then " · 남은 항목 \($card.remaining)건" else "" end)),
+                  + (if $card.remaining > 0 then " · 남은 항목 \($card.remaining)건 · 판정: `doctor #\($number)`" else "" end)),
                 allowed_mentions: {parse: []}
               }')
             curl -fsS -X POST -H "Content-Type: application/json" -d "$payload" "$WEBHOOK_URL"
@@ -165,6 +167,7 @@ jobs:
             --argjson card "$card" \
             --arg title "#${ISSUE_NUMBER} ${ISSUE_TITLE}" \
             --arg url "$ISSUE_URL" \
+            --arg number "$ISSUE_NUMBER" \
             --arg user "$ISSUE_AUTHOR" '
             {
               content: "@here 위키 내용 점검 결과가 올라왔어요",
@@ -175,7 +178,10 @@ jobs:
                 url: $url,
                 color: 15105570,
                 description: ($card.description | if length > 4000 then .[0:3999] + "…" else . end),
-                fields: [{name: "올린 사람", value: $user, inline: true}],
+                fields: [
+                  {name: "올린 사람", value: $user, inline: true},
+                  {name: "처리", value: ("화요일 회의에서 함께 봐요 · 고칠 것은 ingest · 오탐은 `doctor #" + $number + "`")}
+                ],
                 footer: {text: "gguk-wiki · LLM 판정이라 틀릴 수 있어요"}
               }]
             }')
