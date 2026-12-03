@@ -43,9 +43,9 @@ jobs:
           today=$(TZ=Asia/Seoul date +%F)
           gh label create wiki-check --color E67E22 --description "위키 점검" 2>/dev/null || true
 
-          # 지난 주간 이슈. doctor 이슈(위키 내용 점검)는 뺀다
+          # 지난 주간 이슈. doctor 이슈는 뺀다
           prev=$(gh issue list --label wiki-check --state all --limit 100 --json number,title,state,createdAt \
-            --jq '[.[] | select(.title | startswith("위키 점검 "))] | sort_by(.createdAt) | last | select(. != null) | "\(.number) \(.state)"')
+            --jq '[.[] | select(.title | startswith("위키 기한 점검 "))] | sort_by(.createdAt) | last | select(. != null) | "\(.number) \(.state)"')
           prev_number=${prev%% *}
           prev_state=${prev##* }
           previous=()
@@ -63,14 +63,14 @@ jobs:
             fi
             exit 0
           fi
-          url=$(gh issue create --title "위키 점검 $today" --label wiki-check --body-file issue.md)
+          url=$(gh issue create --title "위키 기한 점검 $today" --label wiki-check --body-file issue.md)
           number=${url##*/}
           if [ "$prev_state" = OPEN ]; then
             gh issue close "$prev_number" --comment "다음 점검: #$number"
           fi
           {
             echo "url=$url"
-            echo "title=#$number 위키 점검 $today"
+            echo "title=#$number 위키 기한 점검 $today"
           } >> "$GITHUB_OUTPUT"
 
       - name: 디스코드 알림
@@ -92,10 +92,10 @@ jobs:
               --arg sha "${GITHUB_SHA::7}" \
               --arg number "${ISSUE_URL##*/}" '
               {
-                content: "@here 위키 점검에서 새로 확인할 항목이 나왔어요",
+                content: "@here 위키 기한 점검에서 새로 확인할 항목이 나왔어요",
                 allowed_mentions: {parse: ["everyone"]},
                 embeds: [{
-                  author: {name: "🔍 위키 점검 · 주간"},
+                  author: {name: "🔍 위키 기한 점검"},
                   title: $title,
                   url: $url,
                   color: 15105570,
@@ -115,7 +115,7 @@ jobs:
               --arg number "${ISSUE_URL##*/}" \
               --arg url "$ISSUE_URL" '
               {
-                content: "🔍 위키 점검 [#\($number)](<\($url)>) · 새 발견 없음 · 남은 항목 \($card.remaining)건 · 판정: `doctor #\($number)`",
+                content: "🔍 위키 기한 점검 [#\($number)](<\($url)>) · 새 발견 없음 · 남은 항목 \($card.remaining)건 · 판정: `doctor #\($number)`",
                 allowed_mentions: {parse: []}
               }')
           fi
@@ -156,7 +156,7 @@ jobs:
               --arg number "$ISSUE_NUMBER" \
               --arg url "$ISSUE_URL" '
               {
-                content: ("🩺 위키 내용 점검 [#\($number)](<\($url)>) · 새 발견 없음"
+                content: ("🩺 위키 검증 [#\($number)](<\($url)>) · 새 발견 없음"
                   + (if $card.remaining > 0 then " · 남은 항목 \($card.remaining)건 · 판정: `doctor #\($number)`" else "" end)),
                 allowed_mentions: {parse: []}
               }')
@@ -170,10 +170,10 @@ jobs:
             --arg number "$ISSUE_NUMBER" \
             --arg user "$ISSUE_AUTHOR" '
             {
-              content: "@here 위키 내용 점검 결과가 올라왔어요",
+              content: "@here 위키 검증 결과가 올라왔어요",
               allowed_mentions: {parse: ["everyone"]},
               embeds: [{
-                author: {name: "🩺 위키 점검 · 내용"},
+                author: {name: "🩺 위키 검증"},
                 title: (if ($title | length) > 256 then $title[0:255] + "…" else $title end),
                 url: $url,
                 color: 15105570,
