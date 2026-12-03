@@ -37,7 +37,7 @@ overdue:wiki/action-items/meetings/2026-12-01-17차-회의.md#2
 
 ## 이슈 형식
 
-주간 검사와 doctor는 같은 형식의 GitHub 이슈를 연다. 라벨은 `wiki-check`이고, 제목은 주간 검사가 `위키 점검 YYYY-MM-DD`, doctor가 `위키 내용 점검 YYYY-MM-DD`다.
+주간 검사와 doctor는 같은 형식의 GitHub 이슈를 연다. 라벨은 `wiki-check`이고, 제목은 주간 검사가 `위키 점검 YYYY-MM-DD`, doctor가 `위키 검증 YYYY-MM-DD`, doctor [자동 실행](#자동-실행)이 `주간 위키 검증 YYYY-MM-DD`다.
 
 ```markdown
 ## 요약
@@ -91,7 +91,7 @@ overdue:wiki/action-items/meetings/2026-12-01-17차-회의.md#2
 - `<레포>`는 위키 clone의 `origin` 주소에 있는 `<소유자>/<이름>`이다.
 
 1. 위키를 [읽는 기준](ask.md#읽는-기준)대로 fetch하고 default 브랜치(`origin/HEAD`)를 읽는다.
-2. `gh api -X GET "repos/<레포>/issues?labels=wiki-check&state=all&per_page=100"`로 doctor 이슈(제목이 `위키 내용 점검`으로 시작)를 찾는다.
+2. `gh api -X GET "repos/<레포>/issues?labels=wiki-check&state=all&per_page=100"`로 doctor 이슈(제목이 `위키 검증`, `주간 위키 검증`, 이전 제목 `위키 내용 점검`으로 시작)를 찾는다.
 3. 범위를 정한다.
    - 입력에 도메인, 결정 경로, "전체"가 있으면 그것이 범위다.
    - 입력이 비면 가장 최근 doctor 이슈를 연 시각(`created_at`) 뒤 default 브랜치에 추가된 결정·미결·원본과, 그 결정·미결과 도메인이 겹치는 `decided` 결정이 범위다. 추가된 파일은 `git log --diff-filter=A --since=<이슈를 연 시각> --name-only origin/HEAD`로 찾는다. 파일 이름의 날짜는 회의 날짜라 늦게 넣은 원본을 놓친다. doctor 이슈가 없으면 전체다.
@@ -108,7 +108,7 @@ overdue:wiki/action-items/meetings/2026-12-01-17차-회의.md#2
 9. 본문을 파일로 쓰고 이슈를 연다.
 
    ```bash
-   gh api repos/<레포>/issues -f title="위키 내용 점검 YYYY-MM-DD" -F body=@<본문 파일> -f "labels[]=wiki-check"
+   gh api repos/<레포>/issues -f title="위키 검증 YYYY-MM-DD" -F body=@<본문 파일> -f "labels[]=wiki-check"
    ```
 
 10. 남은 항목을 옮겨 온 지난 doctor 이슈마다 `다음 점검: #번호` 댓글을 달고 닫는다. 남은 항목이 없어진 열린 doctor 이슈도 같이 닫는다.
@@ -128,6 +128,7 @@ Claude Code 루틴이 매주 [점검](#점검)을 돌린다. 루틴 설정은 [d
 - clone이 얕으면(`git rev-parse --is-shallow-repository`가 `true`) `git fetch --unshallow origin`으로 이력을 모두 받는다. 범위를 정하는 `git log --since`가 이력을 쓴다.
 - 범위는 늘 입력이 빈 경우와 같다.
 - 확인받지 않는다(8). 이슈의 판정이 확인을 대신한다.
+- 이슈 제목은 `주간 위키 검증 YYYY-MM-DD`다(9).
 - 새로 나온 발견이 없어도 이슈를 연다(7). `## 요약`에 범위와 "발견 없음"을 쓰고, 범위에 들어온 파일이 없으면 "점검 대상 없음"을 쓴다. 남은 항목도 없으면 연 뒤 바로 닫는다. 루틴이 돌았다는 표시이자 다음 범위의 기준점이다.
 - 위키 파일을 고치지 않는다. 브랜치, 커밋, push, PR을 만들지 않는다.
 

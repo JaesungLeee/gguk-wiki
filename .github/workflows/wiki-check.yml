@@ -43,7 +43,7 @@ jobs:
           today=$(TZ=Asia/Seoul date +%F)
           gh label create wiki-check --color E67E22 --description "위키 점검" 2>/dev/null || true
 
-          # 지난 주간 이슈. doctor 이슈(위키 내용 점검)는 뺀다
+          # 지난 주간 이슈. doctor 이슈는 뺀다
           prev=$(gh issue list --label wiki-check --state all --limit 100 --json number,title,state,createdAt \
             --jq '[.[] | select(.title | startswith("위키 점검 "))] | sort_by(.createdAt) | last | select(. != null) | "\(.number) \(.state)"')
           prev_number=${prev%% *}
