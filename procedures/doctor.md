@@ -37,7 +37,7 @@ overdue:wiki/action-items/meetings/2026-12-01-17차-회의.md#2
 
 ## 이슈 형식
 
-주간 검사와 doctor는 같은 형식의 GitHub 이슈를 연다. 라벨은 `wiki-check`이고, 제목은 주간 검사가 `위키 점검 YYYY-MM-DD`, doctor가 `위키 검증 YYYY-MM-DD`, doctor [자동 실행](#자동-실행)이 `주간 위키 검증 YYYY-MM-DD`다.
+주간 검사와 doctor는 같은 형식의 GitHub 이슈를 연다. 라벨은 `wiki-check`이고, 제목은 주간 검사가 `위키 기한 점검 YYYY-MM-DD`, doctor가 `위키 검증 YYYY-MM-DD`, doctor [자동 실행](#자동-실행)이 `주간 위키 검증 YYYY-MM-DD`다.
 
 ```markdown
 ## 요약
