@@ -156,7 +156,7 @@ jobs:
               --arg number "$ISSUE_NUMBER" \
               --arg url "$ISSUE_URL" '
               {
-                content: ("🩺 위키 내용 점검 [#\($number)](<\($url)>) · 새 발견 없음"
+                content: ("🩺 위키 검증 [#\($number)](<\($url)>) · 새 발견 없음"
                   + (if $card.remaining > 0 then " · 남은 항목 \($card.remaining)건 · 판정: `doctor #\($number)`" else "" end)),
                 allowed_mentions: {parse: []}
               }')
@@ -170,10 +170,10 @@ jobs:
             --arg number "$ISSUE_NUMBER" \
             --arg user "$ISSUE_AUTHOR" '
             {
-              content: "@here 위키 내용 점검 결과가 올라왔어요",
+              content: "@here 위키 검증 결과가 올라왔어요",
               allowed_mentions: {parse: ["everyone"]},
               embeds: [{
-                author: {name: "🩺 위키 점검 · 내용"},
+                author: {name: "🩺 위키 검증"},
                 title: (if ($title | length) > 256 then $title[0:255] + "…" else $title end),
                 url: $url,
                 color: 15105570,
