@@ -120,6 +120,7 @@ main은 ruleset으로 아래를 강제한다.
 - PR을 거쳐야 merge할 수 있다. 승인 수는 0명이다 ([승인 구조](ingest.md#승인-구조)).
 - 형식 검사(`check`)가 통과해야 merge할 수 있다.
 - force push와 브랜치 삭제를 막는다.
+- 팀원은 모두 `team-gguk` 조직 admin이라 ruleset을 끄거나 우회 대상을 바꿀 수 있다. ruleset은 실수로 main에 바로 push하는 것을 막고, ruleset을 끄거나 우회 대상을 늘리지 않는 것은 팀이 지킨다.
 
 **CI의 커밋**
 
